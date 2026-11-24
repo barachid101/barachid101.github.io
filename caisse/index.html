@@ -8,8 +8,10 @@
 <title>BaRachid — Caisse</title>
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
-  /* Caisse de la soirée (Saif, 2026-11-20). Client-only: every order lives in THIS phone's
-     localStorage (key brd-caisse-v1). Nothing is sent anywhere. Costs/recipes = Réglages. */
+  /* Caisse de la soirée (Saif, 2026-11-20). Since 2026-11-24 SHARED: every phone opened with the
+     caisse link (?k=<CAISSE_TOKEN>, remembered after the first visit) reads/writes the same night
+     on the VPS (/barachid/caisse/*). localStorage keeps a copy + an outbox of unsent changes, so a
+     phone without network keeps working and catches up. Costs/recipes = Réglages. */
   :root { --red: #B3261E; --cream: #F2E8D5; --ink: #1A1512; --amber: #C8802D; --mute: #6b5d52;
           --line: #ddd0bb; --card: #fffaf1; --ok: #1f7a3a; --bad: #a3221b; }
   * { box-sizing: border-box; }
@@ -79,11 +81,19 @@
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .row > * { flex: 1 1 140px; }
   .editing { outline: 3px solid var(--amber); }
+  .net { background: rgba(242,232,213,.18); color: var(--cream); border: 0; border-radius: 999px; padding: 4px 10px;
+    font: inherit; font-size: 12px; font-weight: 700; min-height: 32px; white-space: nowrap; }
+  header .row > .net { flex: 0 0 auto; }
+  header .row > h1, header .row > .night { flex: 0 1 auto; }
+  .net.ok::before { content: '● '; color: #8fe39f; } .net.bad { background: var(--amber); color: var(--ink); }
+  .olist .o .del { flex: 0 0 auto; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; color: var(--bad); font-size: 18px; text-align: center; }
 </style>
 </head>
 <body>
 <header>
-  <div class="row"><h1>Caisse BaRachid</h1><span class="night" id="nightLbl"></span></div>
+  <div class="row"><h1>Caisse BaRachid</h1><span class="night" id="nightLbl"></span>
+    <button type="button" class="net" id="net">…</button></div>
   <nav>
     <button type="button" data-tab="cmd" class="on">Commande</button>
     <button type="button" data-tab="soir">Soirée</button>
@@ -100,6 +110,7 @@
       <div class="card" id="formCard">
         <h2><span id="formTitle">Nouvelle commande</span><button type="button" class="btn ghost small" id="btnReset">Vider</button></h2>
         <div id="items"></div>
+        <div id="delSlot"></div>
       </div>
       <div class="card">
         <h2>Livraison</h2>
@@ -135,6 +146,11 @@
     </div>
     <p class="muted">Ajoute-les avant la soirée. Un livreur qui a déjà des commandes ne peut pas être supprimé.</p>
   </div>
+  <div class="card">
+    <h2>Partager la caisse</h2>
+    <button type="button" class="btn" id="btnShare">Copier le lien de la caisse</button>
+    <p class="muted">Envoie ce lien (WhatsApp) à ton aide ou à un livreur : il voit et ajoute les mêmes commandes que toi, en direct. Le lien contient la clé — ne le donne qu'à ton équipe.</p>
+  </div>
   <div class="card"><h2>Bilan</h2><div class="kpis" id="kpis"></div></div>
   <div class="card"><h2>À donner au fournisseur (Rachid)</h2><div id="supplier"></div></div>
   <div class="card"><h2>Livreurs — paie et cash</h2><div id="drivers"></div></div>
@@ -146,11 +162,11 @@
       <button type="button" class="btn ghost" id="btnCsv">Télécharger CSV</button>
       <button type="button" class="btn red" id="btnNewNight">Nouvelle soirée</button>
     </div>
-    <p class="muted">«Copier le bilan» → colle-le sur WhatsApp ou envoie-le à Claude. «Nouvelle soirée» archive la soirée (gardée sur ce téléphone) et vide la liste; les livreurs restent.</p>
+    <p class="muted">«Copier le bilan» → colle-le sur WhatsApp ou envoie-le à Claude. «Nouvelle soirée» archive la soirée et vide la liste pour tout le monde; les livreurs restent.</p>
     <h3>Soirées archivées</h3>
     <div id="archive" class="muted"></div>
     <button type="button" class="btn ghost small" id="btnWipe" style="margin-top:12px;color:var(--bad)">Effacer tout (tests)</button>
-    <p class="muted">Supprime les commandes de la soirée ET les soirées archivées, sans rien archiver. Garde les livreurs et les réglages.</p>
+    <p class="muted">Supprime les commandes de la soirée ET les soirées archivées, sans rien archiver, sur TOUS les téléphones. Garde les livreurs et les réglages.</p>
   </div>
 </section>
 
@@ -206,15 +222,129 @@
     var d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate() - 1);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  function freshNight(drivers) { return { date: today(), drivers: drivers || ['Livreur 1'], orders: [] }; }
+  function rnd() { return Math.random().toString(36).slice(2, 6); }
+  function rid() { return Date.now().toString(36) + rnd(); }   /* unique across phones */
+  function freshNight(drivers) { return { id: today() + '-' + rnd(), date: today(), drivers: drivers || ['Livreur 1'], orders: [] }; }
 
-  var S;
+  var S, Q = [];   /* S = the night as this phone knows it; Q = outbox of changes not yet on the server */
+  var QKEY = 'brd-caisse-outbox', KKEY = 'brd-caisse-key', JKEY = 'brd-caisse-joined';
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function load() {
-    try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+    try { S = JSON.parse(ls(KEY) || 'null'); } catch (e) { S = null; }
     if (!S || !S.settings) S = { settings: defaults(), night: freshNight(), archive: [] };
     if (!S.archive) S.archive = [];
+    if (!S.night.id) S.night.id = S.night.date + '-' + rnd();   /* nights made before sharing */
+    try { Q = JSON.parse(ls(QKEY) || '[]') || []; } catch (e) { Q = []; }
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ Sauvegarde impossible'); } }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(QKEY, JSON.stringify(Q)); }
+    catch (e) { toast('⚠️ Sauvegarde impossible'); }
+  }
+
+  /* ---- sharing: server sync ---- */
+  var API = 'https://suivipatient.duckdns.org/barachid/caisse';
+  var CKEY = (function () {
+    var m = location.search.match(/[?&]k=([^&#]+)/);
+    if (m) { var k = decodeURIComponent(m[1]); ls(KKEY, k); history.replaceState(null, '', location.pathname); return k; }
+    return ls(KKEY);
+  })();
+  function api(method, path, body) {
+    return fetch(API + path, { method: method, cache: 'no-store',
+      headers: { 'Authorization': 'Bearer ' + CKEY, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      if (r.status === 403) throw { auth: true };
+      if (r.status === 400) throw { bad: true };
+      if (!r.ok) throw { net: true };
+      return r.json();
+    });
+  }
+  function metaObj() { return { settings: S.settings, night: { id: S.night.id, date: S.night.date, drivers: S.night.drivers }, archive: S.archive }; }
+  function archiveEntry(night) {
+    var t = totals(night);
+    return { date: night.date, summary: { n: t.n, miss: t.miss, cash: t.cash, food: t.food, pack: t.pack, driver: t.driver, profit: t.profit },
+             orders: night.orders, drivers: night.drivers, settings: JSON.parse(JSON.stringify(S.settings)) };
+  }
+  /* every change goes through here: saved locally at once, sent when the network allows */
+  function queue(op) {
+    if (op.t === 'meta') Q = Q.filter(function (x) { return x.t !== 'meta'; });
+    Q.push(op); save(); setNet(); sync();
+  }
+  function flush() {
+    if (!Q.length) return Promise.resolve();
+    var op = Q[0], p = op.t === 'meta' ? api('POST', '/meta', { meta: metaObj() })
+      : op.t === 'order' ? api('POST', '/order', { night: op.night, order: op.order })
+      : api('POST', '/order/' + encodeURIComponent(op.id) + '/delete');
+    return p.catch(function (e) { if (!e || !e.bad) throw e; })   /* a refused change is dropped, never blocks the rest */
+      .then(function () { Q.shift(); save(); return flush(); });
+  }
+  /* server state + this phone's unsent changes on top */
+  function applyServer(st) {
+    var before = JSON.stringify(S), pendingMeta = Q.some(function (x) { return x.t === 'meta'; });
+    if (!pendingMeta) {
+      S.settings = st.meta.settings; S.archive = st.meta.archive || [];
+      S.night = { id: st.meta.night.id, date: st.meta.night.date, drivers: st.meta.night.drivers, orders: st.orders };
+    } else {
+      S.night.orders = st.meta.night.id === S.night.id ? st.orders : [];
+    }
+    Q.forEach(function (op) {
+      if (op.t === 'order' && op.night === S.night.id) {
+        var i = S.night.orders.findIndex(function (o) { return o.id === op.order.id; });
+        if (i >= 0) S.night.orders[i] = op.order; else S.night.orders.push(op.order);
+      } else if (op.t === 'del') {
+        S.night.orders = S.night.orders.filter(function (o) { return o.id !== op.id; });
+      }
+    });
+    if (JSON.stringify(S) !== before) {
+      save();
+      if (draft && draft.id && !S.night.orders.some(function (o) { return o.id === draft.id; })) { newDraft(); toast('Commande supprimée sur un autre téléphone'); }
+      renderAll();
+    }
+  }
+  /* first sync of this phone: keep what it logged before sharing existed */
+  function join(st) {
+    ls(JKEY, '1');
+    if (!st.meta) {   /* first phone ever: its data becomes the shared caisse */
+      if (S.night.date !== today()) {   /* an old night still open on this phone: archive it first */
+        if (S.night.orders.length) S.archive.push(archiveEntry(S.night));
+        S.night = freshNight(S.night.drivers.slice());
+      }
+      Q = [{ t: 'meta' }].concat(S.night.orders.map(function (o) { return { t: 'order', night: S.night.id, order: o }; }), Q.filter(function (x) { return x.t !== 'meta'; }));
+      save(); return false;
+    }
+    var sm = st.meta, changed = false;
+    S.archive.forEach(function (a) {
+      if (!sm.archive.some(function (b) { return b.date === a.date && b.summary && a.summary && b.summary.n === a.summary.n && b.summary.cash === a.summary.cash; })) { sm.archive.push(a); changed = true; }
+    });
+    var mine = S.night;
+    if (mine.orders.length) {
+      if (mine.date === sm.night.date) {
+        mine.orders.forEach(function (o) { if (!st.orders.some(function (x) { return x.id === o.id; })) Q.push({ t: 'order', night: sm.night.id, order: o }); });
+      } else { sm.archive.push(archiveEntry(mine)); changed = true; }
+    }
+    applyServer(st);
+    if (changed) { S.archive = sm.archive; queue({ t: 'meta' }); }
+    return true;
+  }
+  var netState = 'start', syncing = false, again = false;
+  function setNet(s) {
+    if (s) netState = s;
+    var b = $('net'), q = Q.length ? ' · ' + Q.length + ' en attente' : '';
+    var txt = { start: 'Connexion…', ok: Q.length ? 'Envoi…' + q : 'Partagée', off: 'Hors ligne' + q, auth: '⚠ Clé refusée', nokey: '⚠ Pas de clé' }[netState];
+    b.textContent = txt; b.className = 'net' + (netState === 'ok' ? ' ok' : netState === 'start' ? '' : ' bad');
+  }
+  function sync() {
+    if (!CKEY) { setNet('nokey'); return; }
+    if (syncing) { again = true; return; }
+    syncing = true;
+    flush().then(function () { return api('GET', '/state'); }).then(function (st) {
+      if (!ls(JKEY)) { if (!join(st)) again = true; }
+      else if (!st.meta) { again = true; Q.unshift({ t: 'meta' }); save(); }   /* server empty: re-seed it */
+      else applyServer(st);
+      setNet('ok');
+    }).catch(function (e) { setNet(e && e.auth ? 'auth' : 'off'); })
+      .then(function () { syncing = false; setNet(); if (again) { again = false; sync(); } });
+  }
 
   /* ---- the draft order being typed ---- */
   var draft;
@@ -239,7 +369,7 @@
       r.lines.push({ nm: p.nm, q: q, u: n(p.p), t: q * n(p.p) });
     });
     var mode = o.mode || 'auto';
-    r.deliv = mode === 'pickup' || mode === 'free' ? 0 : mode === 'paid' ? n(st.delivFee) : (r.hasFree ? 0 : n(st.delivFee));
+    r.deliv = !r.qty || mode === 'pickup' || mode === 'free' ? 0 : mode === 'paid' ? n(st.delivFee) : (r.hasFree ? 0 : n(st.delivFee));
     r.cash = r.sales + r.deliv;
     r.cSn = r.sn * n(st.cost.sn); r.cCh = r.ch * n(st.cost.ch); r.cPo = r.po * n(st.cost.po); r.cSo = r.so * n(st.cost.so);
     r.food = r.cSn + r.cCh + r.cPo + r.cSo;
@@ -275,6 +405,7 @@
       return '<button type="button" class="chip' + (draft.status === s[0] ? ' on' : '') + '" data-status="' + s[0] + '">' + s[1] + '</button>';
     }).join('');
     $('fCode').value = draft.code; $('fNote').value = draft.note;
+    $('delSlot').innerHTML = draft.id ? '<button type="button" class="btn ghost small" data-del="' + esc(draft.id) + '" style="margin-top:8px;color:var(--bad)">Supprimer cette commande</button>' : '';
     $('formTitle').textContent = draft.id ? 'Modifier la commande' : 'Nouvelle commande';
     $('formCard').classList.toggle('editing', !!draft.id);
     $('btnSave').textContent = draft.id ? 'Mettre à jour' : 'Enregistrer';
@@ -313,7 +444,8 @@
         '<span class="tag">' + esc(o.driver || '—') + '</span>' + (o.status === 'miss' ? '<span class="tag miss">ratée</span>' : '') +
         '<div class="muted">' + items + (o.note ? ' — ' + esc(o.note) : '') + '</div></button>' +
         '<div style="text-align:right;white-space:nowrap"><b>' + dh(r.cash) + '</b><div class="' + (o.status === 'miss' ? 'muted' : 'profit') + '">' +
-        (o.status === 'miss' ? '—' : dh(r.profit)) + '</div></div></div>';
+        (o.status === 'miss' ? '—' : dh(r.profit)) + '</div></div>' +
+        '<button type="button" class="del" data-del="' + esc(o.id) + '" aria-label="Supprimer la commande">🗑</button></div>';
     }).join('') || '<p class="muted">Aucune commande encore.</p>';
   }
 
@@ -389,11 +521,11 @@
     if (draft.mode !== 'pickup' && draft.status !== 'miss' && !draft.driver && S.night.drivers.length) { toast('Choisis le livreur'); return; }
     draft.code = $('fCode').value.trim().toUpperCase().replace(/^#/, ''); draft.note = $('fNote').value.trim();
     var clean = {}; Object.keys(draft.items).forEach(function (k) { if (n(draft.items[k]) > 0) clean[k] = n(draft.items[k]); });
-    var rec = { id: draft.id || Date.now().toString(36), t: draft.t || hhmm(), code: draft.code, note: draft.note, items: clean,
+    var rec = { id: draft.id || rid(), t: draft.t || hhmm(), code: draft.code, note: draft.note, items: clean,
                 mode: draft.mode, driver: draft.mode === 'pickup' ? '' : draft.driver, status: draft.status };
     var i = S.night.orders.findIndex(function (o) { return o.id === rec.id; });
     if (i >= 0) S.night.orders[i] = rec; else S.night.orders.push(rec);
-    save(); toast(i >= 0 ? 'Commande mise à jour' : 'Commande enregistrée ✓');
+    queue({ t: 'order', night: S.night.id, order: rec }); toast(i >= 0 ? 'Commande mise à jour' : 'Commande enregistrée ✓');
     newDraft(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -402,7 +534,14 @@
     draft = JSON.parse(JSON.stringify(o)); renderForm();
     var b = document.querySelector('[data-tab="cmd"]'); b.click(); window.scrollTo({ top: 0, behavior: 'smooth' });
     toast('Modification — «Vider» pour annuler');
-    $('formCard').insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost small" id="btnDel" style="margin-top:8px;color:var(--bad)">Supprimer cette commande</button>');
+  }
+  function deleteOrder(id) {
+    var o = S.night.orders.find(function (x) { return x.id === id; }); if (!o) return;
+    var r = calc(o);
+    if (!confirm('Supprimer la commande ' + o.t + (o.code ? ' #' + o.code : '') + ' (' + dh(r.cash) + ') pour tout le monde?')) return;
+    S.night.orders = S.night.orders.filter(function (x) { return x.id !== id; });
+    if (draft.id === id) newDraft();
+    queue({ t: 'del', id: id }); renderAll(); toast('Supprimée');
   }
 
   function summaryText() {
@@ -438,12 +577,11 @@
   }
   function newNight() {
     if (S.night.orders.length && !confirm('Archiver la soirée du ' + S.night.date + ' et commencer une nouvelle?')) return;
-    if (S.night.orders.length) {
-      var t = totals(S.night);
-      S.archive.push({ date: S.night.date, summary: { n: t.n, miss: t.miss, cash: t.cash, food: t.food, pack: t.pack, driver: t.driver, profit: t.profit },
-                       orders: S.night.orders, drivers: S.night.drivers, settings: JSON.parse(JSON.stringify(S.settings)) });
-    }
-    S.night = freshNight(S.night.drivers.slice()); save(); newDraft(); renderAll(); toast('Nouvelle soirée');
+    if (S.night.orders.length) S.archive.push(archiveEntry(S.night));
+    var old = S.night.id;
+    S.night = freshNight(S.night.drivers.slice());
+    Q = Q.filter(function (x) { return !(x.t === 'order' && x.night === old); });   /* archived with the night */
+    queue({ t: 'meta' }); newDraft(); renderAll(); toast('Nouvelle soirée');
   }
 
   /* ---- events ---- */
@@ -463,15 +601,25 @@
     if (d.driver !== undefined && b.closest('#driverChips')) { draft.driver = d.driver; renderForm(); return; }
     if (d.status) { draft.status = d.status; renderForm(); return; }
     if (d.edit) { editOrder(d.edit); return; }
+    if (d.del) { deleteOrder(d.del); return; }
     if (d.deldriver !== undefined) {
       var used = S.night.orders.some(function (o) { return o.driver === d.deldriver; });
       if (used) { toast('Ce livreur a déjà des commandes'); return; }
-      S.night.drivers = S.night.drivers.filter(function (x) { return x !== d.deldriver; }); save(); renderAll(); return;
+      S.night.drivers = S.night.drivers.filter(function (x) { return x !== d.deldriver; }); queue({ t: 'meta' }); renderAll(); return;
     }
-    if (b.id === 'btnDel') {
-      if (!confirm('Supprimer cette commande?')) return;
-      S.night.orders = S.night.orders.filter(function (o) { return o.id !== draft.id; }); save(); newDraft(); renderAll(); toast('Supprimée'); return;
+  });
+  $('net').addEventListener('click', function () {
+    if (netState === 'nokey' || netState === 'auth') {
+      var k = prompt('Colle la clé de la caisse (ou ouvre le lien reçu sur WhatsApp):');
+      if (k && k.trim()) { CKEY = k.trim(); ls(KKEY, CKEY); }
     }
+    sync();
+  });
+  $('btnShare').addEventListener('click', function () {
+    if (!CKEY) { toast('Pas de clé sur ce téléphone'); return; }
+    var url = location.origin + location.pathname + '?k=' + encodeURIComponent(CKEY);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { toast('Lien copié ✓'); }, function () { prompt('Copie ce lien:', url); });
+    else prompt('Copie ce lien:', url);
   });
   $('btnSave').addEventListener('click', saveOrder);
   $('btnReset').addEventListener('click', function () { newDraft(); renderForm(); });
@@ -480,28 +628,34 @@
   $('btnAddDriver').addEventListener('click', function () {
     var v = $('newDriver').value.trim(); if (!v) return;
     if (S.night.drivers.indexOf(v) >= 0) { toast('Déjà dans la liste'); return; }
-    S.night.drivers.push(v); $('newDriver').value = ''; save(); renderAll(); toast(v + ' ajouté');
+    S.night.drivers.push(v); $('newDriver').value = ''; queue({ t: 'meta' }); renderAll(); toast(v + ' ajouté');
   });
   $('newDriver').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnAddDriver').click(); });
   $('btnCopy').addEventListener('click', function () { copy(summaryText()); });
   $('btnCsv').addEventListener('click', csv);
   $('btnNewNight').addEventListener('click', newNight);
   $('btnWipe').addEventListener('click', function () {
-    if (!confirm('Effacer TOUTES les commandes et les soirées archivées? (livreurs et réglages gardés)')) return;
-    S.night = freshNight(S.night.drivers.slice()); S.archive = []; save(); newDraft(); renderAll(); toast('Tout effacé ✓');
+    if (!confirm('Effacer TOUTES les commandes et les soirées archivées, sur tous les téléphones? (livreurs et réglages gardés)')) return;
+    var old = S.night.id;
+    Q = Q.filter(function (x) { return !(x.t === 'order' && x.night === old); });
+    S.night.orders.forEach(function (o) { Q.push({ t: 'del', id: o.id }); });
+    S.night = freshNight(S.night.drivers.slice()); S.archive = []; queue({ t: 'meta' }); newDraft(); renderAll(); toast('Tout effacé ✓');
   });
   $('btnDefaults').addEventListener('click', function () {
     if (!confirm('Remettre tous les prix et recettes par défaut?')) return;
-    S.settings = defaults(); save(); renderSettings(); renderAll(); toast('Valeurs par défaut');
+    S.settings = defaults(); queue({ t: 'meta' }); renderSettings(); renderAll(); toast('Valeurs par défaut');
   });
   document.addEventListener('change', function (e) {
     var p = e.target.dataset && e.target.dataset.set; if (!p) return;
     var parts = p.split('.'), o = S.settings;
     for (var i = 0; i < parts.length - 1; i++) o = o[parts[i]];
-    o[parts[parts.length - 1]] = n(e.target.value); save(); renderAll(); toast('Réglage enregistré');
+    o[parts[parts.length - 1]] = n(e.target.value); queue({ t: 'meta' }); renderAll(); toast('Réglage enregistré');
   });
 
-  load(); newDraft(); renderAll();
+  load(); newDraft(); renderAll(); setNet(); sync();
+  setInterval(function () { if (!document.hidden) sync(); }, 8000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
+  window.addEventListener('online', sync);
   window.__caisse = { calc: calc, totals: totals, state: function () { return S; } };   /* for tests */
 })();
 </script>
