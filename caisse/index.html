@@ -70,6 +70,7 @@
   .olist .o button { background: none; border: 0; text-align: left; padding: 0; color: inherit; flex: 1; min-height: 44px; }
   .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--cream); margin-left: 4px; }
   .tag.miss { background: #f6d5d2; color: var(--bad); }
+  .tag.meta { background: #d8efdc; color: var(--ok); } .tag.nometa { background: #f3e3c8; color: #7a4b12; }
   .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   @media (min-width: 600px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .kpi { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
@@ -118,9 +119,11 @@
         <label>Livreur</label>
         <div class="chips" id="driverChips"></div>
         <div class="row" style="margin-top:6px">
-          <div><label for="fCode">Code (optionnel)</label><input id="fCode" autocomplete="off" placeholder="ex. 5DPE" style="text-transform:uppercase"></div>
+          <div><label for="fCode">Code du message</label><input id="fCode" autocomplete="off" placeholder="ex. 5DPE" style="text-transform:uppercase"></div>
+          <div><label for="fPhone">Téléphone client</label><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="06…"></div>
           <div><label for="fNote">Note / quartier</label><input id="fNote" autocomplete="off" placeholder="ex. Castilla"></div>
         </div>
+        <p class="muted" style="margin:6px 0 0">Code et/ou téléphone → la vente part chez Meta (pub mieux ciblée). Sans les deux, Meta ne la voit pas.</p>
         <label>Statut</label>
         <div class="chips" id="statusChips"></div>
       </div>
@@ -350,7 +353,7 @@
   var draft;
   function newDraft() {
     var d = S.night.drivers;
-    draft = { id: null, items: {}, mode: 'auto', driver: d.length === 1 ? d[0] : (draft && draft.driver) || '', status: 'ok', code: '', note: '' };
+    draft = { id: null, items: {}, mode: 'auto', driver: d.length === 1 ? d[0] : (draft && draft.driver) || '', status: 'ok', code: '', phone: '', note: '' };
   }
 
   function prod(k) { var ps = S.settings.products; for (var i = 0; i < ps.length; i++) if (ps[i].k === k) return ps[i]; return null; }
@@ -404,7 +407,7 @@
     $('statusChips').innerHTML = [['ok', 'Livrée'], ['miss', 'Ratée / annulée']].map(function (s) {
       return '<button type="button" class="chip' + (draft.status === s[0] ? ' on' : '') + '" data-status="' + s[0] + '">' + s[1] + '</button>';
     }).join('');
-    $('fCode').value = draft.code; $('fNote').value = draft.note;
+    $('fCode').value = draft.code; $('fPhone').value = draft.phone || ''; $('fNote').value = draft.note;
     $('delSlot').innerHTML = draft.id ? '<button type="button" class="btn ghost small" data-del="' + esc(draft.id) + '" style="margin-top:8px;color:var(--bad)">Supprimer cette commande</button>' : '';
     $('formTitle').textContent = draft.id ? 'Modifier la commande' : 'Nouvelle commande';
     $('formCard').classList.toggle('editing', !!draft.id);
@@ -442,6 +445,7 @@
       var r = calc(o), items = r.lines.map(function (l) { return '<bdi>' + esc(l.nm) + '</bdi> ×' + l.q; }).join(' · ');
       return '<div class="o"><button type="button" data-edit="' + o.id + '"><b>' + o.t + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') +
         '<span class="tag">' + esc(o.driver || '—') + '</span>' + (o.status === 'miss' ? '<span class="tag miss">ratée</span>' : '') +
+        (o._meta ? '<span class="tag meta">✓ Meta</span>' : (o.status !== 'miss' && !o.code && !o.phone ? '<span class="tag nometa">sans code</span>' : '')) +
         '<div class="muted">' + items + (o.note ? ' — ' + esc(o.note) : '') + '</div></button>' +
         '<div style="text-align:right;white-space:nowrap"><b>' + dh(r.cash) + '</b><div class="' + (o.status === 'miss' ? 'muted' : 'profit') + '">' +
         (o.status === 'miss' ? '—' : dh(r.profit)) + '</div></div>' +
@@ -520,9 +524,11 @@
     if (!r.qty) { toast('Ajoute au moins un produit'); return; }
     if (draft.mode !== 'pickup' && draft.status !== 'miss' && !draft.driver && S.night.drivers.length) { toast('Choisis le livreur'); return; }
     draft.code = $('fCode').value.trim().toUpperCase().replace(/^#/, ''); draft.note = $('fNote').value.trim();
+    draft.phone = $('fPhone').value.trim();
     var clean = {}; Object.keys(draft.items).forEach(function (k) { if (n(draft.items[k]) > 0) clean[k] = n(draft.items[k]); });
-    var rec = { id: draft.id || rid(), t: draft.t || hhmm(), code: draft.code, note: draft.note, items: clean,
+    var rec = { id: draft.id || rid(), t: draft.t || hhmm(), code: draft.code, phone: draft.phone, note: draft.note, items: clean,
                 mode: draft.mode, driver: draft.mode === 'pickup' ? '' : draft.driver, status: draft.status };
+    rec.cash = calc(rec).cash;   /* the amount Meta receives with the Purchase */
     var i = S.night.orders.findIndex(function (o) { return o.id === rec.id; });
     if (i >= 0) S.night.orders[i] = rec; else S.night.orders.push(rec);
     queue({ t: 'order', night: S.night.id, order: rec }); toast(i >= 0 ? 'Commande mise à jour' : 'Commande enregistrée ✓');

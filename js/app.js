@@ -239,6 +239,57 @@
     } catch (e) { /* tracking NEVER affects ordering */ }
   }
 
+  /* CODED beacons (send / wa_direct / call), 2026-11-26: 4 of 13 order codes never reached
+     the server — WhatsApp took the screen before the beacon left. These are now kept in
+     localStorage until the server has answered, and re-sent on the next visit (the server
+     merges a re-send into the same row and logs one event per code). trackSure() returns a
+     promise that resolves (true/false) — never rejects — so callers can wait a moment. */
+  var BQ_KEY = 'br-bq';
+  var BQ_DAYS = 7;
+
+  function bqRead() {
+    try { var q = JSON.parse(localStorage.getItem(BQ_KEY) || '[]'); return Array.isArray(q) ? q : []; }
+    catch (e) { return []; }
+  }
+  function bqWrite(q) { try { localStorage.setItem(BQ_KEY, JSON.stringify(q.slice(-20))); } catch (e) { /* private mode */ } }
+  function bqDrop(id) { bqWrite(bqRead().filter(function (x) { return x.id !== id; })); }
+
+  function postBody(body) {
+    try {
+      if (!window.fetch || !window.Promise) {
+        var ok = !!(navigator.sendBeacon && navigator.sendBeacon(TRACK_URL, new Blob([body], { type: 'text/plain;charset=UTF-8' })));
+        return window.Promise ? Promise.resolve(ok) : { then: function (f) { f(ok); } };
+      }
+      return fetch(TRACK_URL, {
+        method: 'POST', body: body, keepalive: true, mode: 'cors',
+        credentials: 'omit', headers: { 'Content-Type': 'text/plain' }
+      }).then(function (r) { return r.ok; }, function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  function trackSure(event, data) {
+    try {
+      var body = JSON.stringify({ vid: visitorId(), event: event, ts: Date.now(), data: data || {} });
+      var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      var q = bqRead(); q.push({ id: id, body: body, at: Date.now() }); bqWrite(q);
+      return postBody(body).then(function (ok) { if (ok) bqDrop(id); return ok; });
+    } catch (e) {
+      track(event, data);
+      return window.Promise ? Promise.resolve(false) : { then: function (f) { f(false); } };
+    }
+  }
+
+  /* on every page load: re-send what an earlier visit could not deliver */
+  function bqFlush() {
+    try {
+      var now = Date.now();
+      bqRead().forEach(function (x) {
+        if (!x || !x.body || now - x.at > BQ_DAYS * 864e5) { bqDrop(x && x.id); return; }
+        postBody(x.body).then(function (ok) { if (ok) bqDrop(x.id); });
+      });
+    } catch (e) { /* never affects the page */ }
+  }
+
   /* ---------------------------------------------------------------------------
      Monitoring v2 (2026-10-12): which ad earned the order, Meta's matching keys, one
      code per direct contact, Clarity hooks. Same rule as everything above: fire-and-
@@ -319,12 +370,22 @@
 
   /* kind 'wa' | 'call', from the link's own click handler. For WhatsApp it re-points the
      href first (a handler runs before the navigation), so the message carries the code. */
-  function contact(kind, link) {
+  function contact(kind, link, ev) {
     var code = contactCode();
     if (kind === 'wa' && link) { try { link.href = directWaUrl(code); } catch (e) { /* plain href stays */ } }
-    track(kind === 'wa' ? 'wa_direct' : 'call', withAttribution({ code: code }));
+    var sent = trackSure(kind === 'wa' ? 'wa_direct' : 'call', withAttribution({ code: code }));
     px('Contact', {});
     clarityEvent(kind === 'wa' ? 'wa_direct' : 'call');
+    /* hold WhatsApp / the dialer back until the server has the code — at most 600 ms, so a
+       slow network never blocks the customer. Without the click event (old callers) the
+       link opens at once, as before. */
+    if (ev && link && link.href && !ev.defaultPrevented) {
+      var href = link.href, gone = false;
+      var go = function () { if (gone) return; gone = true; window.location.href = href; };
+      try { ev.preventDefault(); } catch (e) { return; }
+      sent.then(go, go);
+      setTimeout(go, 600);
+    }
   }
 
   /* the landing's inline script (fixed action bar, flip cards, video carousel) reuses these */
@@ -1244,7 +1305,7 @@
        total = the cash at the door (subtotal + delivery fee when one applies) — it must
        match the message's «المجموع:» line or the dashboard revenue drifts from reality. */
     sheetSent = true;
-    track('send', withAttribution({
+    trackSure('send', withAttribution({
       code: code,
       total: total + fee,
       hasGps: !!(state.geo && state.geo.ok),
@@ -1341,14 +1402,14 @@
 
     if (elWaDirect) {
       elWaDirect.href = directWaUrl('');
-      /* Fire-and-forget, exactly like every other beacon: the tab may navigate away a
-         millisecond later, so nothing is awaited and a dead tracker changes nothing. */
-      elWaDirect.addEventListener('click', function () { contact('wa', elWaDirect); });
+      /* contact() holds the navigation ≤600 ms so the code reaches the server first */
+      elWaDirect.addEventListener('click', function (e) { contact('wa', elWaDirect, e); });
     }
 
     if (elCallDirect) {
-      elCallDirect.addEventListener('click', function () { contact('call', null); });
+      elCallDirect.addEventListener('click', function (e) { contact('call', elCallDirect, e); });
     }
+    bqFlush();
 
     elCartBtn.addEventListener('click', openSheet);
     elSheetClose.addEventListener('click', closeSheet);

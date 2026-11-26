@@ -961,7 +961,7 @@ fbq('track', 'PageView');
   </div>
 </div>
 
-<script src="js/app.js?v=20261119c"></script>
+<script src="js/app.js?v=20261126a"></script>
 <script>
 (function () {
   'use strict';
@@ -997,11 +997,12 @@ fbq('track', 'PageView');
   /* direct taps -> app.js's contact(): one coded lead row per visitor per 30 min, and the
      WhatsApp message carries the same code. Fallback (app.js failed): the old bare beacon. */
   var waBtn = document.getElementById('wa-btn');
-  waBtn.addEventListener('click', function () {
-    if (window.BR) window.BR.contact('wa', waBtn); else { track('wa_direct', {}); px('Contact'); }
+  waBtn.addEventListener('click', function (e) {
+    if (window.BR) window.BR.contact('wa', waBtn, e); else { track('wa_direct', {}); px('Contact'); }
   });
-  document.getElementById('call-btn').addEventListener('click', function () {
-    if (window.BR) window.BR.contact('call', null); else { track('call', {}); px('Contact'); }
+  var callBtn = document.getElementById('call-btn');
+  callBtn.addEventListener('click', function (e) {
+    if (window.BR) window.BR.contact('call', callBtn, e); else { track('call', {}); px('Contact'); }
   });
 
 
