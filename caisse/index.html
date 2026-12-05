@@ -89,6 +89,25 @@
   .net.ok::before { content: '● '; color: #8fe39f; } .net.bad { background: var(--amber); color: var(--ink); }
   .olist .o .del { flex: 0 0 auto; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
     background: #fff; color: var(--bad); font-size: 18px; text-align: center; }
+  /* delivery (2026-12-05): age border, status chips */
+  .olist .o { border-left: 6px solid var(--line); padding-left: 8px; }
+  .olist .o.done { background: #e3f3e6; }
+  .olist .o.cancel { background: #fbe9e7; }
+  .tag.st-wait { background: #efe4d2; } .tag.st-trip { background: #fde7c4; color: #7a4b12; }
+  .tag.st-done { background: #cdebd5; color: var(--ok); } .tag.st-cancel { background: #f6d5d2; color: var(--bad); }
+  .tag.nogeo { background: #fff; border: 1px dashed var(--amber); }
+  .age { font-variant-numeric: tabular-nums; font-weight: 700; }
+  /* trips (2026-12-05) */
+  .trip { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .trip:last-child { border-bottom: 0; } .trip.closed { opacity: .55; }
+  .tick { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; min-height: 44px; }
+  .tick.on { border-color: var(--red); background: #fde7c4; }
+  #tripPreview ol { margin: 6px 0 0 18px; padding: 0; }
+  .alert { position: fixed; left: 8px; right: 8px; top: 8px; z-index: 30; display: none; background: var(--bad); color: #fff;
+    border: 0; border-radius: 14px; padding: 14px 16px; font: inherit; font-weight: 800; text-align: left; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  .addret { flex: 0 0 auto; border: 1px solid var(--amber); background: #fff4e3; color: #7a4b12; border-radius: 10px;
+    font-size: 12px; font-weight: 700; padding: 4px 8px; min-height: 44px; max-width: 130px; }
 </style>
 </head>
 <body>
@@ -102,10 +121,35 @@
   </nav>
 </header>
 <div class="toast" id="toast" role="status"></div>
+<button type="button" class="alert" id="alert" role="alert"></button>
 
 <main>
 <!-- ================= COMMANDE ================= -->
 <section class="tab on" id="tab-cmd">
+  <div class="card">
+    <h2>Tournées <button type="button" class="btn red small" id="btnTrip">🛵 Nouvelle tournée</button></h2>
+    <div id="tripStrip"><p class="muted">Aucun livreur dehors.</p></div>
+    <div id="tripBuilder" hidden>
+      <h3>1. Coche les commandes (max 5)</h3>
+      <div id="tripTicks"></div>
+      <h3>2. Livreur</h3>
+      <div class="chips" id="tripDrivers"></div>
+      <input id="tripDriverNew" placeholder="ou tape un nom" autocomplete="off" style="margin-top:6px">
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn ghost" id="btnPreview">Aperçu</button>
+        <button type="button" class="btn red" id="btnDepart">🛵 Départ</button>
+      </div>
+      <div id="tripPreview" class="muted"></div>
+    </div>
+    <div id="tripShare" hidden>
+      <h3>Lien du livreur — envoie-le-lui</h3>
+      <input id="tripLink" readonly>
+      <div class="row" style="margin-top:6px">
+        <button type="button" class="btn" id="btnTripWa">Partager sur WhatsApp</button>
+        <button type="button" class="btn ghost" id="btnTripCopy">Copier</button>
+      </div>
+    </div>
+  </div>
   <div class="grid2">
     <div>
       <div class="card" id="formCard">
@@ -123,6 +167,8 @@
           <div><label for="fPhone">Téléphone client</label><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="06…"></div>
           <div><label for="fNote">Note / quartier</label><input id="fNote" autocomplete="off" placeholder="ex. Castilla"></div>
         </div>
+        <label for="fLoc">Localisation</label>
+        <input id="fLoc" autocomplete="off" inputmode="url" placeholder="Lien Maps, position WhatsApp ou adresse">
         <p class="muted" style="margin:6px 0 0">Code et/ou téléphone → la vente part chez Meta (pub mieux ciblée). Sans les deux, Meta ne la voit pas.</p>
         <label>Statut</label>
         <div class="chips" id="statusChips"></div>
@@ -245,7 +291,10 @@
   }
 
   /* ---- sharing: server sync ---- */
-  var API = 'https://suivipatient.duckdns.org/barachid/caisse';
+  /* tests only: on 127.0.0.1/localhost the API root can be pointed at a local server */
+  var ROOT = (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root')) ||
+    'https://suivipatient.duckdns.org/barachid';
+  var API = ROOT + '/caisse';
   var CKEY = (function () {
     var m = location.search.match(/[?&]k=([^&#]+)/);
     if (m) { var k = decodeURIComponent(m[1]); ls(KKEY, k); history.replaceState(null, '', location.pathname); return k; }
@@ -287,7 +336,9 @@
     if (!pendingMeta) {
       S.settings = st.meta.settings; S.archive = st.meta.archive || [];
       S.night = { id: st.meta.night.id, date: st.meta.night.date, drivers: st.meta.night.drivers, orders: st.orders };
+      S.trips = st.trips || [];
     } else {
+      S.trips = st.trips || [];
       S.night.orders = st.meta.night.id === S.night.id ? st.orders : [];
     }
     Q.forEach(function (op) {
@@ -353,7 +404,7 @@
   var draft;
   function newDraft() {
     var d = S.night.drivers;
-    draft = { id: null, items: {}, mode: 'auto', driver: d.length === 1 ? d[0] : (draft && draft.driver) || '', status: 'ok', code: '', phone: '', note: '' };
+    draft = { id: null, items: {}, mode: 'auto', driver: d.length === 1 ? d[0] : (draft && draft.driver) || '', status: 'ok', code: '', phone: '', note: '', loc: '' };
   }
 
   function prod(k) { var ps = S.settings.products; for (var i = 0; i < ps.length; i++) if (ps[i].k === k) return ps[i]; return null; }
@@ -407,7 +458,7 @@
     $('statusChips').innerHTML = [['ok', 'Livrée'], ['miss', 'Ratée / annulée']].map(function (s) {
       return '<button type="button" class="chip' + (draft.status === s[0] ? ' on' : '') + '" data-status="' + s[0] + '">' + s[1] + '</button>';
     }).join('');
-    $('fCode').value = draft.code; $('fPhone').value = draft.phone || ''; $('fNote').value = draft.note;
+    $('fCode').value = draft.code; $('fPhone').value = draft.phone || ''; $('fNote').value = draft.note; $('fLoc').value = draft.loc || '';
     $('delSlot').innerHTML = draft.id ? '<button type="button" class="btn ghost small" data-del="' + esc(draft.id) + '" style="margin-top:8px;color:var(--bad)">Supprimer cette commande</button>' : '';
     $('formTitle').textContent = draft.id ? 'Modifier la commande' : 'Nouvelle commande';
     $('formCard').classList.toggle('editing', !!draft.id);
@@ -438,17 +489,47 @@
     $('barSum').innerHTML = dh(r.cash) + '<small>profit <span class="' + (r.profit >= 0 ? 'profit' : 'neg') + '">' + dh(r.profit) + '</span></small>';
   }
 
+  /* ---- delivery (2026-12-05): order age + status. The server owns these fields. ---- */
+  var SERVER_FIELDS = ['t0', 't0src', 'geo', 'dstate', 'trip', 'done_at', 'cancel_at', 'cancel_note', 'from_return'];
+  function notCash(o) { return o.status === 'miss' || o.dstate === 'cancel'; }   /* a driver ❌ = no cash (still a Meta Purchase) */
+  function lateMin() { var d = S.settings.delivery; return (d && n(d.late_min)) || 45; }
+  function ageMin(o, now) {
+    if (!o.t0) return null;
+    var end = o.done_at || o.cancel_at, t1 = end ? Date.parse(end) : (now || Date.now());
+    return Math.max(0, Math.floor((t1 - Date.parse(o.t0)) / 60000));
+  }
+  function mix(a, b, f) {
+    var x = [1, 3, 5].map(function (i) { return Math.round(parseInt(a.substr(i, 2), 16) * (1 - f) + parseInt(b.substr(i, 2), 16) * f); });
+    return '#' + x.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+  }
+  function ageColor(min, late) {
+    if (min == null || min < late / 2) return '#ddd0bb';
+    if (min >= late) return '#b5301f';
+    var f = (min - late / 2) / (late / 2);
+    return f < 0.5 ? mix('#ddd0bb', '#c8802d', f * 2) : mix('#c8802d', '#b5301f', (f - 0.5) * 2);
+  }
+  var ST = { wait: ['st-wait', 'En attente'], trip: ['st-trip', '🛵 en route'], done: ['st-done', '✅ livrée'], cancel: ['st-cancel', '↩️ annulée · مرجوع'] };
+
   function renderList() {
-    var os = S.night.orders, ok = os.filter(function (o) { return o.status !== 'miss'; }).length;
-    $('countLbl').textContent = ok + ' livrée(s)' + (os.length - ok ? ' · ' + (os.length - ok) + ' ratée(s)' : '');
+    var os = S.night.orders, ok = os.filter(function (o) { return !notCash(o); }).length;
+    $('countLbl').textContent = ok + ' livrée(s)' + (os.length - ok ? ' · ' + (os.length - ok) + ' ratée(s)/annulée(s)' : '');
     $('olist').innerHTML = os.slice().reverse().map(function (o) {
       var r = calc(o), items = r.lines.map(function (l) { return '<bdi>' + esc(l.nm) + '</bdi> ×' + l.q; }).join(' · ');
-      return '<div class="o"><button type="button" data-edit="' + o.id + '"><b>' + o.t + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') +
+      var age = ageMin(o), st = ST[o.dstate], open = o.dstate === 'wait' || o.dstate === 'trip';
+      var border = open ? ageColor(age, lateMin()) : (o.dstate === 'done' ? '#1f7a3a' : o.dstate === 'cancel' ? '#a3221b' : '#ddd0bb');
+      return '<div class="o' + (o.dstate === 'done' ? ' done' : o.dstate === 'cancel' ? ' cancel' : '') + '" data-oid="' + esc(o.id) +
+        '" style="border-left-color:' + border + '"><button type="button" data-edit="' + o.id + '"><b>' + o.t + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') +
+        (age != null ? '<span class="age" title="' + (o.t0src === 'site' ? 'depuis le site' : 'depuis la saisie') + '">' + age + ' min</span> ' : '') +
+        (st ? '<span class="tag ' + st[0] + '">' + st[1] + '</span>' : '') +
+        (o.dstate && o.mode !== 'pickup' && !o.geo ? '<span class="tag nogeo">📍?</span>' : '') +
         '<span class="tag">' + esc(o.driver || '—') + '</span>' + (o.status === 'miss' ? '<span class="tag miss">ratée</span>' : '') +
         (o._meta ? '<span class="tag meta">✓ Meta</span>' : (o.status !== 'miss' && !o.code && !o.phone ? '<span class="tag nometa">sans code</span>' : '')) +
         '<div class="muted">' + items + (o.note ? ' — ' + esc(o.note) : '') + '</div></button>' +
         '<div style="text-align:right;white-space:nowrap"><b>' + dh(r.cash) + '</b><div class="' + (o.status === 'miss' ? 'muted' : 'profit') + '">' +
         (o.status === 'miss' ? '—' : dh(r.profit)) + '</div></div>' +
+        (function () { var t = returnFor(o); return t ? '<button type="button" class="addret" data-addret="' + esc(t.id) + '|' + esc(o.id) + '">🔁 ' + esc(t.driver) + ' a ça sur la moto — Ajouter</button>' : ''; })() +
+        (o.trip ? (o.dstate !== 'done' ? '<button type="button" class="addret" title="Marquer livrée" data-hmark="' + esc(o.trip) + '|' + esc(o.id) + '|done">✅</button>' : '') +
+          (o.dstate !== 'cancel' ? '<button type="button" class="addret" title="Marquer annulée" data-hmark="' + esc(o.trip) + '|' + esc(o.id) + '|cancel">↩️</button>' : '') : '') +
         '<button type="button" class="del" data-del="' + esc(o.id) + '" aria-label="Supprimer la commande">🗑</button></div>';
     }).join('') || '<p class="muted">Aucune commande encore.</p>';
   }
@@ -458,7 +539,7 @@
               cSn: 0, cCh: 0, cPo: 0, cSo: 0, per: {} };
     night.drivers.forEach(function (d) { t.per[d] = { n: 0, cash: 0, pay: 0 }; });
     night.orders.forEach(function (o) {
-      if (o.status === 'miss') { t.miss++; return; }
+      if (notCash(o)) { t.miss++; return; }
       var r = calc(o); t.n++;
       ['cash', 'sales', 'deliv', 'food', 'pack', 'driver', 'profit', 'sn', 'ch', 'po', 'so', 'cSn', 'cCh', 'cPo', 'cSo'].forEach(function (k) { t[k] += r[k]; });
       var d = o.driver || '—'; if (!t.per[d]) t.per[d] = { n: 0, cash: 0, pay: 0 };
@@ -513,7 +594,119 @@
       }).join('');
   }
 
-  function renderAll() { renderForm(); renderList(); renderNight(); }
+  /* ---- trips (2026-12-05): the server plans and owns them; this page builds, shows, alerts ---- */
+  var tb = { open: false, ticks: [], driver: '' };
+  var TRIP_ERR = { max_5: 'Max 5 commandes', pickup: 'Commande sur place', not_waiting: 'Déjà en tournée',
+    unknown_order: 'Commande pas encore envoyée — réessaie', driver: 'Choisis le livreur', empty: 'Coche des commandes',
+    closed: 'Tournée terminée', expired: 'Le lien de ce livreur a expiré — nouvelle tournée', unknown_trip: 'Tournée inconnue', not_in_trip: 'Pas dans cette tournée' };
+  function trips() { return S.trips || []; }
+  function orderById(id) { return S.night.orders.find(function (o) { return o.id === id; }); }
+  function bikeStock(trip, orders) {
+    var stock = {}, byId = {};
+    orders.forEach(function (o) { byId[o.id] = o; });
+    trip.order_ids.forEach(function (id) {
+      var o = byId[id]; if (!o) return;
+      var sign = o.dstate === 'cancel' ? 1 : o.from_return ? -1 : 0;
+      if (sign) Object.keys(o.items || {}).forEach(function (k) { stock[k] = (stock[k] || 0) + sign * n(o.items[k]); });
+    });
+    Object.keys(stock).forEach(function (k) { if (stock[k] <= 0) delete stock[k]; });
+    return stock;
+  }
+  function fits(items, stock) {
+    var ks = Object.keys(items || {}).filter(function (k) { return n(items[k]) > 0; });
+    return ks.length > 0 && ks.every(function (k) { return n(items[k]) <= (stock[k] || 0); });
+  }
+  function returnFor(o) {   /* the first driver out who carries this order's food back */
+    if (o.dstate !== 'wait' || o.mode === 'pickup') return null;
+    return trips().find(function (t) { return !t.closed_at && !t.expired && fits(o.items, bikeStock(t, S.night.orders)); }) || null;
+  }
+  function hm(iso) { var d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function tripUrl(token) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'trip.html?t=' + encodeURIComponent(token); }
+  function itemsTxt(o) { return calc(o).lines.map(function (l) { return l.nm + ' ×' + l.q; }).join(' · '); }
+
+  function renderTrips() {
+    var ts = trips();
+    $('tripStrip').innerHTML = ts.length ? ts.slice().reverse().map(function (t) {
+      var txt = t.closed_at ? 'rentré · ' + t.done + '/' + t.total + ' livrées' + (t.cancelled ? ' · ' + t.cancelled + ' annulée(s)' : '')
+        : t.done + '/' + t.total + ' livrées · parti ' + hm(t.started_at) + ' · retour ≈ ' + hm(t.return_at);
+      return '<div class="trip' + (t.closed_at ? ' closed' : '') + '"><div><b>' + esc(t.driver) + '</b> <span class="muted">' + txt + '</span></div>' +
+        (t.closed_at ? '' : '<span><button type="button" class="btn ghost small" data-share="' + esc(t.id) + '">🔗 Lien</button> ' +
+          '<button type="button" class="btn ghost small" data-tclose="' + esc(t.id) + '">✅ Tout livré</button></span>') + '</div>';
+    }).join('') : '<p class="muted">Aucun livreur dehors.</p>';
+    $('tripBuilder').hidden = !tb.open;
+    if (!tb.open) return;
+    var waiting = S.night.orders.filter(function (o) { return o.dstate === 'wait' && o.mode !== 'pickup'; });
+    tb.ticks = tb.ticks.filter(function (id) { return waiting.some(function (o) { return o.id === id; }); });
+    $('tripTicks').innerHTML = waiting.map(function (o) {
+      var age = ageMin(o);
+      return '<button type="button" class="tick' + (tb.ticks.indexOf(o.id) >= 0 ? ' on' : '') + '" data-tick="' + esc(o.id) + '"><span><b>' + o.t + '</b> ' +
+        (o.code ? '#' + esc(o.code) + ' ' : '') + '<bdi>' + esc(itemsTxt(o)) + '</bdi>' + (o.note ? ' — ' + esc(o.note) : '') + (o.geo ? '' : ' 📍?') + '</span>' +
+        '<span class="age" style="color:' + ageColor(age, lateMin()) + '">' + (age != null ? age + ' min' : '') + '</span></button>';
+    }).join('') || '<p class="muted">Aucune commande en attente.</p>';
+    $('tripDrivers').innerHTML = S.night.drivers.map(function (d) {
+      return '<button type="button" class="chip' + (tb.driver === d ? ' on' : '') + '" data-tdriver="' + esc(d) + '">' + esc(d) + '</button>';
+    }).join('');
+  }
+  function tripDriver() { return ($('tripDriverNew').value.trim() || tb.driver).slice(0, 40); }
+  /* the API helper turns a 400 into {bad:true}; trip refusals need the reason, so ask raw */
+  function tripPost(path, body) {
+    return flush().then(function () {
+      return fetch(API + path, { method: 'POST', cache: 'no-store',
+        headers: { 'Authorization': 'Bearer ' + CKEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) { toast(TRIP_ERR[j.error] || 'Refusé'); throw null; } return j; });
+    }, function () { toast('Pas de réseau — réessaie'); throw null; });
+  }
+  function previewTrip() {
+    if (!tb.ticks.length) { toast(TRIP_ERR.empty); return; }
+    tripPost('/trip/preview', { order_ids: tb.ticks }).then(function (j) { showPlan(j.plan); }, function () {});
+  }
+  function showPlan(plan) {
+    var back = new Date(Date.now() + plan.total_min * 60000);
+    $('tripPreview').innerHTML = '<ol>' + plan.order.map(function (id) {
+      var o = orderById(id) || { items: {} };
+      return '<li><bdi>' + esc(itemsTxt(o)) + '</bdi>' + (o.note ? ' — ' + esc(o.note) : '') +
+        (plan.eta_min[id] != null ? ' · ≈ ' + Math.round(plan.eta_min[id]) + ' min' : ' · 📍 sans position') + '</li>';
+    }).join('') + '</ol><p>Trajet ≈ ' + Math.round(plan.total_min) + ' min · retour ≈ ' + hm(back.toISOString()) + '</p>';
+  }
+  function departTrip() {
+    var d = tripDriver();
+    if (!tb.ticks.length) { toast(TRIP_ERR.empty); return; }
+    if (!d) { toast(TRIP_ERR.driver); return; }
+    tripPost('/trip', { driver: d, order_ids: tb.ticks }).then(function (j) {
+      tb = { open: false, ticks: [], driver: '' }; $('tripDriverNew').value = ''; $('tripPreview').innerHTML = '';
+      shareLink(j.token); toast('Tournée partie ✓'); sync();
+    }, function () {});
+  }
+  function shareLink(token) { $('tripShare').hidden = false; $('tripLink').value = tripUrl(token); $('tripShare').scrollIntoView({ block: 'nearest' }); }
+
+  /* cancel alert: each cancel once per phone */
+  var SEEN = 'brd-caisse-seen-cancel', audio = null;
+  function seen() { try { return JSON.parse(ls(SEEN) || '[]'); } catch (e) { return []; } }
+  function beep() {
+    try {
+      if (!audio) return;
+      var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+      g.gain.setValueAtTime(0.25, audio.currentTime); o.start(); o.stop(audio.currentTime + 0.35);
+    } catch (e) {}
+  }
+  document.addEventListener('click', function () {
+    if (!audio && (window.AudioContext || window.webkitAudioContext)) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  }, { capture: true });
+  function checkCancels() {
+    var s = seen(), fresh = S.night.orders.filter(function (o) { return o.dstate === 'cancel' && o.cancel_at && s.indexOf(o.id) < 0; });
+    if (!fresh.length || $('alert').style.display === 'block') return;
+    var o = fresh[0], t = trips().find(function (x) { return x.id === o.trip; });
+    $('alert').dataset.oid = o.id;
+    $('alert').textContent = '↩️ ' + (t ? t.driver : 'Le livreur') + ' a annulé : ' + itemsTxt(o) + (o.cancel_note ? ' — ' + o.cancel_note : '') + '  (touche pour fermer)';
+    $('alert').style.display = 'block'; beep(); if (navigator.vibrate) navigator.vibrate([300, 120, 300]);
+  }
+  $('alert').addEventListener('click', function () {
+    var s = seen(); s.push(this.dataset.oid); ls(SEEN, JSON.stringify(s.slice(-200)));
+    this.style.display = 'none'; checkCancels();
+  });
+
+  function renderAll() { renderForm(); renderList(); renderNight(); renderTrips(); checkCancels(); }
 
   /* ---- actions ---- */
   function toast(m) { var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 1800); }
@@ -524,12 +717,13 @@
     if (!r.qty) { toast('Ajoute au moins un produit'); return; }
     if (draft.mode !== 'pickup' && draft.status !== 'miss' && !draft.driver && S.night.drivers.length) { toast('Choisis le livreur'); return; }
     draft.code = $('fCode').value.trim().toUpperCase().replace(/^#/, ''); draft.note = $('fNote').value.trim();
-    draft.phone = $('fPhone').value.trim();
+    draft.phone = $('fPhone').value.trim(); draft.loc = $('fLoc').value.trim();
     var clean = {}; Object.keys(draft.items).forEach(function (k) { if (n(draft.items[k]) > 0) clean[k] = n(draft.items[k]); });
     var rec = { id: draft.id || rid(), t: draft.t || hhmm(), code: draft.code, phone: draft.phone, note: draft.note, items: clean,
-                mode: draft.mode, driver: draft.mode === 'pickup' ? '' : draft.driver, status: draft.status };
+                mode: draft.mode, driver: draft.mode === 'pickup' ? '' : draft.driver, status: draft.status, loc: draft.loc };
     rec.cash = calc(rec).cash;   /* the amount Meta receives with the Purchase */
     var i = S.night.orders.findIndex(function (o) { return o.id === rec.id; });
+    if (i >= 0) SERVER_FIELDS.forEach(function (f) { if (f in S.night.orders[i]) rec[f] = S.night.orders[i][f]; });   /* shown until the server answers */
     if (i >= 0) S.night.orders[i] = rec; else S.night.orders.push(rec);
     queue({ t: 'order', night: S.night.id, order: rec }); toast(i >= 0 ? 'Commande mise à jour' : 'Commande enregistrée ✓');
     newDraft(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -606,6 +800,33 @@
     if (d.mode) { draft.mode = d.mode; renderForm(); return; }
     if (d.driver !== undefined && b.closest('#driverChips')) { draft.driver = d.driver; renderForm(); return; }
     if (d.status) { draft.status = d.status; renderForm(); return; }
+    if (d.tick) {
+      var i = tb.ticks.indexOf(d.tick);
+      if (i >= 0) tb.ticks.splice(i, 1);
+      else if (tb.ticks.length >= 5) { toast(TRIP_ERR.max_5); return; }
+      else tb.ticks.push(d.tick);
+      renderTrips(); return;
+    }
+    if (d.tdriver !== undefined) { tb.driver = d.tdriver; $('tripDriverNew').value = ''; renderTrips(); return; }
+    if (d.share) { var t = trips().find(function (x) { return x.id === d.share; }); if (t) shareLink(t.token); return; }
+    if (d.addret) {
+      var parts = d.addret.split('|');
+      tripPost('/trip/' + encodeURIComponent(parts[0]) + '/add', { order_id: parts[1], from_return: true })
+        .then(function () { toast('Ajoutée à sa tournée ✓'); sync(); }, function () {});
+      return;
+    }
+    if (d.hmark) {
+      var hm3 = d.hmark.split('|');
+      if (!confirm(hm3[2] === 'done' ? 'Marquer cette commande LIVRÉE ?' : 'Marquer cette commande ANNULÉE ?')) return;
+      tripPost('/trip/' + encodeURIComponent(hm3[0]) + '/mark', { order_id: hm3[1], what: hm3[2] })
+        .then(function () { toast('Corrigé ✓'); sync(); }, function () {});
+      return;
+    }
+    if (d.tclose) {
+      if (!confirm('Toutes les commandes encore en route de cette tournée → LIVRÉES, et la tournée se ferme ?')) return;
+      tripPost('/trip/' + encodeURIComponent(d.tclose) + '/close', {}).then(function () { toast('Tournée fermée ✓'); sync(); }, function () {});
+      return;
+    }
     if (d.edit) { editOrder(d.edit); return; }
     if (d.del) { deleteOrder(d.del); return; }
     if (d.deldriver !== undefined) {
@@ -628,6 +849,13 @@
     else prompt('Copie ce lien:', url);
   });
   $('btnSave').addEventListener('click', saveOrder);
+  $('btnTrip').addEventListener('click', function () { tb.open = !tb.open; $('tripShare').hidden = true; renderTrips(); });
+  $('btnPreview').addEventListener('click', previewTrip);
+  $('btnDepart').addEventListener('click', departTrip);
+  $('btnTripCopy').addEventListener('click', function () { copy($('tripLink').value); });
+  $('btnTripWa').addEventListener('click', function () {
+    window.open('https://wa.me/?text=' + encodeURIComponent('🛵 الطورنيه ديالك: ' + $('tripLink').value), '_blank');
+  });
   $('btnReset').addEventListener('click', function () { newDraft(); renderForm(); });
   $('fCode').addEventListener('input', function () { draft.code = this.value.trim().toUpperCase(); renderFacture(); });
   $('fNote').addEventListener('input', function () { draft.note = this.value; });
@@ -662,7 +890,8 @@
   setInterval(function () { if (!document.hidden) sync(); }, 8000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
   window.addEventListener('online', sync);
-  window.__caisse = { calc: calc, totals: totals, state: function () { return S; } };   /* for tests */
+  setInterval(function () { if (!document.hidden) renderList(); }, 30000);   /* ages move */
+  window.__caisse = { calc: calc, totals: totals, state: function () { return S; }, ageMin: ageMin, ageColor: ageColor, bikeStock: bikeStock, fits: fits };   /* for tests */
 })();
 </script>
 </body>
