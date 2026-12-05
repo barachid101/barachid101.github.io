@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#B3261E">
 <title>BaRachid — Caisse</title>
@@ -32,6 +32,9 @@
   h2 { font-size: 16px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   h3 { font-size: 14px; margin: 10px 0 6px; color: var(--mute); }
   label { display: block; font-size: 13px; color: var(--mute); margin: 8px 0 3px; }
+  /* zoom locked (12-05): 16px inputs = no iOS focus-zoom; manipulation = no double-tap zoom */
+  html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  input, select, textarea { font-size: 16px !important; }
   input, select { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px;
     background: #fff; color: var(--ink); min-height: 44px; }
   button { font: inherit; cursor: pointer; }
@@ -106,6 +109,13 @@
   #tripPreview ol { margin: 6px 0 0 18px; padding: 0; }
   .alert { position: fixed; left: 8px; right: 8px; top: 8px; z-index: 30; display: none; background: var(--bad); color: #fff;
     border: 0; border-radius: 14px; padding: 14px 16px; font: inherit; font-weight: 800; text-align: left; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  .chip.busy { border-style: dashed; color: var(--mute); }
+  #driverStatus { font-size: 13px; color: var(--mute); }
+  .ask { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; }
+  .ask.on { display: flex; }
+  .ask .box { background: var(--card); border-radius: 16px 16px 0 0; padding: 16px; width: 100%; max-width: 560px; border-top: 6px solid var(--amber); }
+  .ask p { margin: 0 0 12px; font-weight: 700; }
+  .ask .row { display: flex; gap: 8px; } .ask .row .btn { flex: 1; }
   .addret { flex: 0 0 auto; border: 1px solid var(--amber); background: #fff4e3; color: #7a4b12; border-radius: 10px;
     font-size: 12px; font-weight: 700; padding: 4px 8px; min-height: 44px; max-width: 130px; }
 </style>
@@ -122,6 +132,9 @@
 </header>
 <div class="toast" id="toast" role="status"></div>
 <button type="button" class="alert" id="alert" role="alert"></button>
+<div class="ask" id="retAsk" role="dialog" aria-modal="true"><div class="box"><p id="retAskTxt"></p>
+  <div class="row"><button type="button" class="btn ghost" id="retNo">Plus tard</button>
+  <button type="button" class="btn red" id="retYes">🔁 Envoyer</button></div></div></div>
 
 <main>
 <!-- ================= COMMANDE ================= -->
@@ -160,8 +173,7 @@
       <div class="card">
         <h2>Livraison</h2>
         <div class="chips" id="delivModes"></div>
-        <label>Livreur</label>
-        <div class="chips" id="driverChips"></div>
+        <div id="driverStatus"></div>
         <div class="row" style="margin-top:6px">
           <div><label for="fCode">Code du message</label><input id="fCode" autocomplete="off" placeholder="ex. 5DPE" style="text-transform:uppercase"></div>
           <div><label for="fPhone">Téléphone client</label><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="06…"></div>
@@ -404,7 +416,7 @@
   var draft;
   function newDraft() {
     var d = S.night.drivers;
-    draft = { id: null, items: {}, mode: 'auto', driver: d.length === 1 ? d[0] : (draft && draft.driver) || '', status: 'ok', code: '', phone: '', note: '', loc: '' };
+    draft = { id: null, items: {}, mode: 'auto', driver: '', status: 'ok', code: '', phone: '', note: '', loc: '' };
   }
 
   function prod(k) { var ps = S.settings.products; for (var i = 0; i < ps.length; i++) if (ps[i].k === k) return ps[i]; return null; }
@@ -452,9 +464,10 @@
       var lbl = m[0] === 'paid' ? 'Payée ' + st.delivFee : m[1];
       return '<button type="button" class="chip' + (draft.mode === m[0] ? ' on' : '') + '" data-mode="' + m[0] + '">' + lbl + '</button>';
     }).join('');
-    $('driverChips').innerHTML = S.night.drivers.map(function (d) {
-      return '<button type="button" class="chip' + (draft.driver === d ? ' on' : '') + '" data-driver="' + esc(d) + '">' + esc(d) + '</button>';
-    }).join('') || '<span class="muted">Ajoute un livreur dans «Soirée».</span>';
+    $('driverStatus').innerHTML = S.night.drivers.length ? 'Livreurs : ' + S.night.drivers.map(function (d) {
+      var u = busyUntil(d);
+      return esc(d) + (u ? ' 🛵 libre ≈ ' + hm(u) : ' ✅ libre');
+    }).join(' · ') + ' — le livreur se choisit dans «Tournées».' : '';
     $('statusChips').innerHTML = [['ok', 'Livrée'], ['miss', 'Ratée / annulée']].map(function (s) {
       return '<button type="button" class="chip' + (draft.status === s[0] ? ' on' : '') + '" data-status="' + s[0] + '">' + s[1] + '</button>';
     }).join('');
@@ -616,9 +629,24 @@
     var ks = Object.keys(items || {}).filter(function (k) { return n(items[k]) > 0; });
     return ks.length > 0 && ks.every(function (k) { return n(items[k]) <= (stock[k] || 0); });
   }
-  function returnFor(o) {   /* the first driver out who carries this order's food back */
-    if (o.dstate !== 'wait' || o.mode === 'pickup') return null;
-    return trips().find(function (t) { return !t.closed_at && !t.expired && fits(o.items, bikeStock(t, S.night.orders)); }) || null;
+  function activeStops(t) {
+    return t.order_ids.filter(function (id) { var o = orderById(id); return o && o.dstate !== 'cancel'; }).length;
+  }
+  function returnFor(o) {   /* the first driver out who carries this order's food back and has room */
+    if (o.dstate !== 'wait' || o.mode === 'pickup' || o.status === 'miss') return null;
+    return trips().find(function (t) {
+      return !t.closed_at && !t.expired && activeStops(t) < 5 && fits(o.items, bikeStock(t, S.night.orders));
+    }) || null;
+  }
+  /* when a driver is back at the cart: return_at counts the ride back (server, 12-05). null = free */
+  function busyUntil(d) {
+    var now = Date.now(), u = 0;
+    trips().forEach(function (t) {
+      if (t.driver !== d) return;
+      var r = new Date(t.return_at).getTime();
+      if (!t.closed_at || r > now) u = Math.max(u, r, t.closed_at ? 0 : now + 60000);
+    });
+    return u ? new Date(u).toISOString() : null;
   }
   function hm(iso) { var d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function tripUrl(token) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'trip.html?t=' + encodeURIComponent(token); }
@@ -627,7 +655,8 @@
   function renderTrips() {
     var ts = trips();
     $('tripStrip').innerHTML = ts.length ? ts.slice().reverse().map(function (t) {
-      var txt = t.closed_at ? 'rentré · ' + t.done + '/' + t.total + ' livrées' + (t.cancelled ? ' · ' + t.cancelled + ' annulée(s)' : '')
+      var back = new Date(t.return_at).getTime() > Date.now();
+      var txt = t.closed_at ? (back ? 'revient ≈ ' + hm(t.return_at) : 'rentré') + ' · ' + t.done + '/' + t.total + ' livrées' + (t.cancelled ? ' · ' + t.cancelled + ' annulée(s)' : '')
         : t.done + '/' + t.total + ' livrées · parti ' + hm(t.started_at) + ' · retour ≈ ' + hm(t.return_at);
       return '<div class="trip' + (t.closed_at ? ' closed' : '') + '"><div><b>' + esc(t.driver) + '</b> <span class="muted">' + txt + '</span></div>' +
         (t.closed_at ? '' : '<span><button type="button" class="btn ghost small" data-share="' + esc(t.id) + '">🔗 Lien</button> ' +
@@ -644,7 +673,9 @@
         '<span class="age" style="color:' + ageColor(age, lateMin()) + '">' + (age != null ? age + ' min' : '') + '</span></button>';
     }).join('') || '<p class="muted">Aucune commande en attente.</p>';
     $('tripDrivers').innerHTML = S.night.drivers.map(function (d) {
-      return '<button type="button" class="chip' + (tb.driver === d ? ' on' : '') + '" data-tdriver="' + esc(d) + '">' + esc(d) + '</button>';
+      var u = busyUntil(d);
+      return '<button type="button" class="chip' + (tb.driver === d ? ' on' : '') + (u ? ' busy' : '') + '" data-tdriver="' + esc(d) + '">' +
+        esc(d) + (u ? ' · 🛵 libre ≈ ' + hm(u) : ' · ✅ libre') + '</button>';
     }).join('');
   }
   function tripDriver() { return ($('tripDriverNew').value.trim() || tb.driver).slice(0, 40); }
@@ -666,8 +697,9 @@
     $('tripPreview').innerHTML = '<ol>' + plan.order.map(function (id) {
       var o = orderById(id) || { items: {} };
       return '<li><bdi>' + esc(itemsTxt(o)) + '</bdi>' + (o.note ? ' — ' + esc(o.note) : '') +
-        (plan.eta_min[id] != null ? ' · ≈ ' + Math.round(plan.eta_min[id]) + ' min' : ' · 📍 sans position') + '</li>';
-    }).join('') + '</ol><p>Trajet ≈ ' + Math.round(plan.total_min) + ' min · retour ≈ ' + hm(back.toISOString()) + '</p>';
+        (plan.eta_min[id] != null ? ' · ≈ ' + Math.round(plan.eta_min[id]) + ' min' : '') +
+        ((plan.guess || []).indexOf(id) >= 0 || !o.geo ? ' · 📍 sans position (temps moyen)' : '') + '</li>';
+    }).join('') + '</ol><p>Trajet ≈ ' + Math.round(plan.total_min) + ' min (retour à la charrette compris) · retour ≈ ' + hm(back.toISOString()) + '</p>';
   }
   function departTrip() {
     var d = tripDriver();
@@ -703,10 +735,44 @@
   }
   $('alert').addEventListener('click', function () {
     var s = seen(); s.push(this.dataset.oid); ls(SEEN, JSON.stringify(s.slice(-200)));
-    this.style.display = 'none'; checkCancels();
+    this.style.display = 'none'; checkCancels(); checkReturns();
   });
 
-  function renderAll() { renderForm(); renderList(); renderNight(); renderTrips(); checkCancels(); }
+  /* returned food (12-05): a waiting order that a driver out there carries back from a cancel →
+     ask the helper ONCE per order+trip to send it to him first */
+  var ASKED = 'brd-caisse-asked-ret', asking = null;
+  function asked() { try { return JSON.parse(ls(ASKED) || '[]'); } catch (e) { return []; } }
+  function checkReturns() {
+    if (asking || $('alert').style.display === 'block') return;
+    var a = asked(), hit = null;
+    S.night.orders.some(function (o) {
+      var t = returnFor(o);
+      if (t && a.indexOf(t.id + '|' + o.id) < 0) { hit = { t: t, o: o }; return true; }
+      return false;
+    });
+    if (!hit) return;
+    asking = hit;
+    $('retAskTxt').textContent = '🔁 ' + hit.t.driver + ' a sur la moto la commande annulée qui correspond à : ' + itemsTxt(hit.o) +
+      (hit.o.note ? ' — ' + hit.o.note : '') + '. L\'envoyer à lui d\'abord ?';
+    $('retYes').textContent = '🔁 Envoyer à ' + hit.t.driver;
+    $('retAsk').classList.add('on'); beep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  function answerReturn(yes) {
+    var h = asking; asking = null; $('retAsk').classList.remove('on');
+    if (!h) return;
+    /* «Plus tard» mutes every order this bike matches right now: one pop-up per return, not one per order */
+    var a = asked(); a.push(h.t.id + '|' + h.o.id);
+    if (!yes) S.night.orders.forEach(function (o) { var t = returnFor(o); if (t && t.id === h.t.id) a.push(t.id + '|' + o.id); });
+    ls(ASKED, JSON.stringify(a.slice(-200)));
+    if (yes) tripPost('/trip/' + encodeURIComponent(h.t.id) + '/add', { order_id: h.o.id, from_return: true })
+      .then(function () { toast('Envoyée à ' + h.t.driver + ' ✓'); sync(); }, function () {});
+    else checkReturns();
+  }
+  $('retYes').addEventListener('click', function () { answerReturn(true); });
+  $('retNo').addEventListener('click', function () { answerReturn(false); });
+
+  ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }); });
+  function renderAll() { renderForm(); renderList(); renderNight(); renderTrips(); checkCancels(); checkReturns(); }
 
   /* ---- actions ---- */
   function toast(m) { var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 1800); }
@@ -715,7 +781,6 @@
   function saveOrder() {
     var r = calc(draft);
     if (!r.qty) { toast('Ajoute au moins un produit'); return; }
-    if (draft.mode !== 'pickup' && draft.status !== 'miss' && !draft.driver && S.night.drivers.length) { toast('Choisis le livreur'); return; }
     draft.code = $('fCode').value.trim().toUpperCase().replace(/^#/, ''); draft.note = $('fNote').value.trim();
     draft.phone = $('fPhone').value.trim(); draft.loc = $('fLoc').value.trim();
     var clean = {}; Object.keys(draft.items).forEach(function (k) { if (n(draft.items[k]) > 0) clean[k] = n(draft.items[k]); });
@@ -798,7 +863,6 @@
     if (d.inc) { draft.items[d.inc] = n(draft.items[d.inc]) + 1; renderForm(); return; }
     if (d.dec) { draft.items[d.dec] = Math.max(0, n(draft.items[d.dec]) - 1); renderForm(); return; }
     if (d.mode) { draft.mode = d.mode; renderForm(); return; }
-    if (d.driver !== undefined && b.closest('#driverChips')) { draft.driver = d.driver; renderForm(); return; }
     if (d.status) { draft.status = d.status; renderForm(); return; }
     if (d.tick) {
       var i = tb.ticks.indexOf(d.tick);
@@ -807,7 +871,11 @@
       else tb.ticks.push(d.tick);
       renderTrips(); return;
     }
-    if (d.tdriver !== undefined) { tb.driver = d.tdriver; $('tripDriverNew').value = ''; renderTrips(); return; }
+    if (d.tdriver !== undefined) {
+      var bu = busyUntil(d.tdriver);
+      if (bu && !confirm(d.tdriver + ' est encore dehors (libre ≈ ' + hm(bu) + '). Le choisir quand même ?')) return;
+      tb.driver = d.tdriver; $('tripDriverNew').value = ''; renderTrips(); return;
+    }
     if (d.share) { var t = trips().find(function (x) { return x.id === d.share; }); if (t) shareLink(t.token); return; }
     if (d.addret) {
       var parts = d.addret.split('|');
@@ -891,7 +959,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
   window.addEventListener('online', sync);
   setInterval(function () { if (!document.hidden) renderList(); }, 30000);   /* ages move */
-  window.__caisse = { calc: calc, totals: totals, state: function () { return S; }, ageMin: ageMin, ageColor: ageColor, bikeStock: bikeStock, fits: fits };   /* for tests */
+  window.__caisse = { busyUntil: busyUntil, calc: calc, totals: totals, state: function () { return S; }, ageMin: ageMin, ageColor: ageColor, bikeStock: bikeStock, fits: fits };   /* for tests */
 })();
 </script>
 </body>

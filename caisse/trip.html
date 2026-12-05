@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#B3261E">
 <title>BaRachid — الطورنيه</title>
@@ -14,6 +14,7 @@
   :root { --red: #B3261E; --cream: #F2E8D5; --ink: #1A1512; --amber: #C8802D; --mute: #6b5d52;
           --line: #ddd0bb; --card: #fffaf1; --ok: #1f7a3a; --bad: #a3221b; }
   * { box-sizing: border-box; }
+  html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.45 Cairo, system-ui, sans-serif; padding-bottom: 40px; }
   header { background: var(--red); color: var(--cream); padding: 12px 16px; position: sticky; top: 0; z-index: 5; }
   header h1 { margin: 0; font-size: 20px; }
@@ -160,6 +161,7 @@
     ls(QKEY, JSON.stringify(Q)); render(); sync();
   });
 
+  ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }); });
   sync();
   setInterval(function () { if (!document.hidden) sync(); }, 8000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
