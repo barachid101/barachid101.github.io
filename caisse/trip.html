@@ -32,6 +32,7 @@
   .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .acts a, .acts button { flex: 1 1 40%; min-height: 50px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
     color: var(--ink); font: inherit; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .acts .wa { background: #25D366; border-color: #25D366; color: #fff; }
   .acts .ok { background: var(--ok); border-color: var(--ok); color: #fff; }
   .acts .no { color: var(--bad); }
   .stop.done { background: #e3f3e6; opacity: .8; } .stop.done .acts { display: none; }
@@ -67,6 +68,14 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hm(iso) { var d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  /* WhatsApp number for wa.me (12-07): 06…/07… → 2126…; 00212/+212 kept; else none */
+  function waNum(p) {
+    var d = String(p || '').replace(/\D/g, '');
+    if (/^00212\d{9}$/.test(d)) d = d.slice(2);
+    if (/^0[5-7]\d{8}$/.test(d)) d = '212' + d.slice(1);
+    if (/^[5-7]\d{8}$/.test(d)) d = '212' + d;
+    return /^212[5-7]\d{8}$/.test(d) ? d : '';
+  }
   function pt(g) { return g.lat.toFixed(6) + ',' + g.lng.toFixed(6); }
   function beep() {
     try {
@@ -91,7 +100,9 @@
     if (gone) { $('main').innerHTML = '<p class="gone">⛔ هاد الرابط سالا</p>'; $('sub').textContent = ''; return; }
     if (!V) return;
     $('title').textContent = '🛵 الطورنيه ديال ' + V.driver;
-    $('sub').textContent = 'الوقت كامل ≈ ' + Math.round((V.plan && V.plan.total_min) || 0) + ' دقيقة · ترجع ≈ ' + hm(V.return_at);
+    var back = Math.round((V.plan && V.plan.return_min) || 0);
+    $('sub').textContent = 'الوقت كامل ≈ ' + Math.round((V.plan && V.plan.total_min) || 0) + ' دقيقة (فيها ' + back +
+      ' د ديال الرجوع للكروسة) · ترجع للكروسة ≈ ' + hm(V.return_at);
     $('net').textContent = Q.length ? '⏳ ' + Q.length + ' ما تصيفطاتش باقي — غادي تمشي بوحدها' : '';
     var open = V.stops.filter(function (s) { var d = local(s); return d !== 'done' && d !== 'cancel'; });
     var geo = open.filter(function (s) { return s.geo; });
@@ -115,6 +126,7 @@
         '<div class="acts">' +
         (s.geo ? '<a class="map" href="' + esc(s.maps_url) + '" target="_blank" rel="noopener">📍 الخريطة</a>' : '') +
         (s.phone ? '<a href="tel:' + esc(s.phone) + '">📞 عيّط</a>' : '') +
+        (waNum(s.phone) ? '<a class="wa" href="https://wa.me/' + waNum(s.phone) + '" target="_blank" rel="noopener">💬 واتساب</a>' : '') +
         '<button type="button" class="ok" data-done="' + esc(s.id) + '">✅ تسلّمات</button>' +
         '<button type="button" class="no" data-cancel="' + esc(s.id) + '">❌ تلغات</button></div></div>';
     });

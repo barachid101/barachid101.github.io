@@ -120,6 +120,7 @@
   .sug.first { border: 2px solid var(--red); }
   .sug ol { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
   .sug .btn { width: 100%; }
+  a.addret.wa { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: #e7f7ec; border-color: #25D366; color: #128C7E; font-size: 18px; }
   .chip.busy { border-style: dashed; color: var(--mute); }
   #driverStatus { font-size: 13px; color: var(--mute); }
   .ask { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; }
@@ -585,6 +586,7 @@
         '<div style="text-align:right;white-space:nowrap"><b>' + dh(r.cash) + '</b><div class="' + (o.status === 'miss' ? 'muted' : 'profit') + '">' +
         (o.status === 'miss' ? '—' : dh(r.profit)) + '</div></div>' +
         (function () { var t = returnFor(o); return t ? '<button type="button" class="addret" data-addret="' + esc(t.id) + '|' + esc(o.id) + '">🔁 ' + esc(t.driver) + ' a ça sur la moto — Ajouter</button>' : ''; })() +
+        (waNum(o.phone) ? '<a class="addret wa" href="https://wa.me/' + waNum(o.phone) + '" target="_blank" rel="noopener" title="WhatsApp (appel : touche 📞 dans la discussion)">💬</a>' : '') +
         (o.trip ? (o.dstate !== 'done' ? '<button type="button" class="addret" title="Marquer livrée" data-hmark="' + esc(o.trip) + '|' + esc(o.id) + '|done">✅</button>' : '') +
           (o.dstate !== 'cancel' ? '<button type="button" class="addret" title="Marquer annulée" data-hmark="' + esc(o.trip) + '|' + esc(o.id) + '|cancel">↩️</button>' : '') : '') +
         '<button type="button" class="del" data-del="' + esc(o.id) + '" aria-label="Supprimer la commande">🗑</button></div>';
@@ -657,6 +659,14 @@
     unknown_order: 'Commande pas encore envoyée — réessaie', driver: 'Choisis le livreur', empty: 'Coche des commandes',
     closed: 'Tournée terminée', expired: 'Le lien de ce livreur a expiré — nouvelle tournée', unknown_trip: 'Tournée inconnue', not_in_trip: 'Pas dans cette tournée' };
   function trips() { return S.trips || []; }
+  /* WhatsApp number for wa.me (12-07): 06…/07… → 2126…; 00212/+212 kept; else none */
+  function waNum(p) {
+    var d = String(p || '').replace(/\D/g, '');
+    if (/^00212\d{9}$/.test(d)) d = d.slice(2);
+    if (/^0[5-7]\d{8}$/.test(d)) d = '212' + d.slice(1);
+    if (/^[5-7]\d{8}$/.test(d)) d = '212' + d;
+    return /^212[5-7]\d{8}$/.test(d) ? d : '';
+  }
   function orderById(id) { return S.night.orders.find(function (o) { return o.id === id; }); }
   function bikeStock(trip, orders) {
     var stock = {}, byId = {};
@@ -747,7 +757,9 @@
     if (!gs.length) h = '<p class="muted">Aucune commande avec position en attente.</p>';
     gs.forEach(function (g, i) {
       h += '<div class="sug' + (i === 0 ? ' first' : '') + '"><div><b>' + (i === 0 ? '🔥 ' : '') + 'Tournée ' + (i + 1) + '</b> · ' +
-        g.order.length + ' cmd · ≈ ' + Math.round(g.total_min) + ' min aller-retour · plus ancienne ' + g.oldest_min + ' min' +
+        g.order.length + ' cmd · ≈ ' + Math.round(g.total_min) + ' min au total (dernière livraison ≈ ' +
+        Math.round(g.total_min - (g.return_min || 0)) + ' min + retour à la charrette ≈ ' + Math.round(g.return_min || 0) + ' min)' +
+        ' · plus ancienne ' + g.oldest_min + ' min' +
         (g.late_min > 0 ? ' · <span style="color:var(--bad)">⚠ ≈ ' + Math.round(g.late_min) + ' min de retard</span>' : '') + '</div><ol>' +
         g.order.map(function (id) {
           var o = orderById(id); if (!o) return '';
@@ -765,7 +777,7 @@
     var g = sug.data && sug.data.groups[i]; if (!g) return;
     tb.ticks = g.order.filter(function (id) { var o = orderById(id); return o && o.dstate === 'wait'; });
     renderTrips();
-    showPlan({ order: tb.ticks, eta_min: g.eta_min, total_min: g.total_min, guess: [] });
+    showPlan({ order: tb.ticks, eta_min: g.eta_min, total_min: g.total_min, return_min: g.return_min, guess: [] });
     $('tripDrivers').scrollIntoView({ block: 'center', behavior: 'smooth' });
     toast('Choisis le livreur → 🛵 Départ');
   }
@@ -790,7 +802,9 @@
       return '<li><bdi>' + esc(itemsTxt(o)) + '</bdi>' + (o.note ? ' — ' + esc(o.note) : '') +
         (plan.eta_min[id] != null ? ' · ≈ ' + Math.round(plan.eta_min[id]) + ' min' : '') +
         ((plan.guess || []).indexOf(id) >= 0 || !o.geo ? ' · 📍 sans position (temps moyen)' : '') + '</li>';
-    }).join('') + '</ol><p>Trajet ≈ ' + Math.round(plan.total_min) + ' min (retour à la charrette compris) · retour ≈ ' + hm(back.toISOString()) + '</p>';
+    }).join('') + '</ol><p>Trajet ≈ ' + Math.round(plan.total_min) + ' min = dernière livraison ≈ ' +
+      Math.round(plan.total_min - (plan.return_min || 0)) + ' min + retour à la charrette ≈ ' + Math.round(plan.return_min || 0) +
+      ' min · de retour ≈ ' + hm(back.toISOString()) + '</p>';
   }
   function departTrip() {
     var d = tripDriver();
