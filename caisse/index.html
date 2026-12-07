@@ -115,6 +115,11 @@
   .gate h2 { font-size: 22px; display: block; } .gate p { font-size: 16px; }
   .stale { display: none; background: #fde7c4; border: 2px solid var(--amber); border-radius: 14px; padding: 12px; margin-bottom: 12px; font-weight: 700; }
   .stale.on { display: block; } .stale .btn { width: 100%; margin-top: 8px; }
+  /* trip suggestions (12-07) */
+  .sug { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px; background: #fff; }
+  .sug.first { border: 2px solid var(--red); }
+  .sug ol { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
+  .sug .btn { width: 100%; }
   .chip.busy { border-style: dashed; color: var(--mute); }
   #driverStatus { font-size: 13px; color: var(--mute); }
   .ask { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; }
@@ -159,6 +164,8 @@
     <h2>Tournées <button type="button" class="btn red small" id="btnTrip">🛵 Nouvelle tournée</button></h2>
     <div id="tripStrip"><p class="muted">Aucun livreur dehors.</p></div>
     <div id="tripBuilder" hidden>
+      <h3>⭐ Tournées proposées (par trajet) <button type="button" class="btn ghost small" id="btnSug">🔄</button></h3>
+      <div id="tripSug"><p class="muted">Calcul…</p></div>
       <h3>1. Coche les commandes (max 5)</h3>
       <div id="tripTicks"></div>
       <h3>2. Livreur</h3>
@@ -701,6 +708,7 @@
     }).join('') : '<p class="muted">Aucun livreur dehors.</p>';
     $('tripBuilder').hidden = !tb.open;
     if (!tb.open) return;
+    renderSug(); loadSug(false);
     var waiting = S.night.orders.filter(function (o) { return o.dstate === 'wait' && o.mode !== 'pickup'; });
     tb.ticks = tb.ticks.filter(function (id) { return waiting.some(function (o) { return o.id === id; }); });
     $('tripTicks').innerHTML = waiting.map(function (o) {
@@ -714,6 +722,52 @@
       return '<button type="button" class="chip' + (tb.driver === d ? ' on' : '') + (u ? ' busy' : '') + '" data-tdriver="' + esc(d) + '">' +
         esc(d) + (u ? ' · 🛵 libre ≈ ' + hm(u) : ' · ✅ libre') + '</button>';
     }).join('');
+  }
+  /* suggestions (12-07): the server cuts the whole queue into full bikes by trajectory */
+  var sug = { key: '', at: 0, data: null, busy: false, err: false };
+  function waitingForSug() {
+    return S.night.orders.filter(function (o) { return o.dstate === 'wait' && o.mode !== 'pickup' && o.status !== 'miss'; });
+  }
+  function loadSug(force) {
+    var key = waitingForSug().map(function (o) { return o.id + (o.geo ? '+' : '-'); }).sort().join(',');
+    if (sug.busy || (!force && key === sug.key && Date.now() - sug.at < 60000)) return;
+    sug.busy = true;
+    flush().then(function () {
+      return fetch(API + '/trip/suggest', { method: 'POST', cache: 'no-store',
+        headers: { 'Authorization': 'Bearer ' + CKEY, 'Content-Type': 'application/json' }, body: '{}' });
+    }).then(function (r) { if (!r.ok) throw null; return r.json(); })
+      .then(function (j) { sug.data = j; sug.key = key; sug.at = Date.now(); sug.err = false; },
+            function () { sug.err = true; })
+      .then(function () { sug.busy = false; renderSug(); });
+  }
+  function renderSug() {
+    var el = $('tripSug'); if (!el) return;
+    if (!sug.data) { el.innerHTML = '<p class="muted">' + (sug.err ? 'Suggestions indisponibles (réseau) — 🔄' : 'Calcul…') + '</p>'; return; }
+    var gs = sug.data.groups || [], h = '';
+    if (!gs.length) h = '<p class="muted">Aucune commande avec position en attente.</p>';
+    gs.forEach(function (g, i) {
+      h += '<div class="sug' + (i === 0 ? ' first' : '') + '"><div><b>' + (i === 0 ? '🔥 ' : '') + 'Tournée ' + (i + 1) + '</b> · ' +
+        g.order.length + ' cmd · ≈ ' + Math.round(g.total_min) + ' min aller-retour · plus ancienne ' + g.oldest_min + ' min' +
+        (g.late_min > 0 ? ' · <span style="color:var(--bad)">⚠ ≈ ' + Math.round(g.late_min) + ' min de retard</span>' : '') + '</div><ol>' +
+        g.order.map(function (id) {
+          var o = orderById(id); if (!o) return '';
+          return '<li><b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') + '<bdi>' + esc(itemsTxt(o)) + '</bdi>' +
+            (o.note ? ' — ' + esc(o.note) : '') + (g.eta_min[id] != null ? ' · ≈ ' + Math.round(g.eta_min[id]) + ' min' : '') + '</li>';
+        }).join('') + '</ol><button type="button" class="btn red" data-sug="' + i + '">✅ Prendre cette tournée</button></div>';
+    });
+    var ng = (sug.data.nogeo || []).map(orderById).filter(Boolean);
+    if (ng.length) h += '<p class="muted">📍 Sans position (à cocher à la main) : ' + ng.map(function (o) {
+      return '<b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) : '<bdi>' + esc(itemsTxt(o)) + '</bdi>');
+    }).join(' · ') + '</p>';
+    el.innerHTML = h;
+  }
+  function takeSug(i) {
+    var g = sug.data && sug.data.groups[i]; if (!g) return;
+    tb.ticks = g.order.filter(function (id) { var o = orderById(id); return o && o.dstate === 'wait'; });
+    renderTrips();
+    showPlan({ order: tb.ticks, eta_min: g.eta_min, total_min: g.total_min, guess: [] });
+    $('tripDrivers').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    toast('Choisis le livreur → 🛵 Départ');
   }
   function tripDriver() { return ($('tripDriverNew').value.trim() || tb.driver).slice(0, 40); }
   /* the API helper turns a 400 into {bad:true}; trip refusals need the reason, so ask raw */
@@ -743,7 +797,7 @@
     if (!tb.ticks.length) { toast(TRIP_ERR.empty); return; }
     if (!d) { toast(TRIP_ERR.driver); return; }
     tripPost('/trip', { driver: d, order_ids: tb.ticks }).then(function (j) {
-      tb = { open: false, ticks: [], driver: '' }; $('tripDriverNew').value = ''; $('tripPreview').innerHTML = '';
+      tb = { open: false, ticks: [], driver: '' }; $('tripDriverNew').value = ''; $('tripPreview').innerHTML = ''; sug.key = '';
       shareLink(j.token); toast('Tournée partie ✓'); sync();
     }, function () {});
   }
@@ -910,6 +964,7 @@
       else tb.ticks.push(d.tick);
       renderTrips(); return;
     }
+    if (d.sug !== undefined) { takeSug(+d.sug); return; }
     if (d.tdriver !== undefined) {
       var bu = busyUntil(d.tdriver);
       if (bu && !confirm(d.tdriver + ' est encore dehors (libre ≈ ' + hm(bu) + '). Le choisir quand même ?')) return;
@@ -958,6 +1013,7 @@
   $('btnSave').addEventListener('click', saveOrder);
   $('btnTrip').addEventListener('click', function () { tb.open = !tb.open; $('tripShare').hidden = true; renderTrips(); });
   $('btnPreview').addEventListener('click', previewTrip);
+  $('btnSug').addEventListener('click', function () { loadSug(true); });
   $('btnDepart').addEventListener('click', departTrip);
   $('btnTripCopy').addEventListener('click', function () { copy($('tripLink').value); });
   $('btnTripWa').addEventListener('click', function () {
