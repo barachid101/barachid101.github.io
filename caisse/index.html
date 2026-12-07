@@ -109,6 +109,12 @@
   #tripPreview ol { margin: 6px 0 0 18px; padding: 0; }
   .alert { position: fixed; left: 8px; right: 8px; top: 8px; z-index: 30; display: none; background: var(--bad); color: #fff;
     border: 0; border-radius: 14px; padding: 14px 16px; font: inherit; font-weight: 800; text-align: left; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  /* 12-07: a phone with no key / a refused key gets a full-screen gate, not a dead-but-normal caisse */
+  .gate { position: fixed; inset: 0; z-index: 50; background: var(--cream); display: none; padding: 28px 18px; overflow: auto; }
+  .gate.on { display: block; }
+  .gate h2 { font-size: 22px; display: block; } .gate p { font-size: 16px; }
+  .stale { display: none; background: #fde7c4; border: 2px solid var(--amber); border-radius: 14px; padding: 12px; margin-bottom: 12px; font-weight: 700; }
+  .stale.on { display: block; } .stale .btn { width: 100%; margin-top: 8px; }
   .chip.busy { border-style: dashed; color: var(--mute); }
   #driverStatus { font-size: 13px; color: var(--mute); }
   .ask { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; }
@@ -130,6 +136,14 @@
     <button type="button" data-tab="reg">Réglages</button>
   </nav>
 </header>
+<div class="gate" id="gate" role="dialog" aria-modal="true">
+  <h2>🔑 Caisse pas connectée</h2>
+  <p id="gateWhy">Ce téléphone n'a pas la clé : rien ne sera partagé ni envoyé.</p>
+  <p><b>Le plus simple :</b> ouvre le lien de la caisse reçu sur WhatsApp (celui avec <code>?k=</code>).</p>
+  <p>Ou colle ce lien (ou la clé) ici :</p>
+  <input id="gateKey" autocomplete="off" placeholder="https://barachid101.github.io/caisse/?k=…">
+  <button type="button" class="btn red" id="gateGo" style="width:100%;margin-top:10px">Connecter</button>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <button type="button" class="alert" id="alert" role="alert"></button>
 <div class="ask" id="retAsk" role="dialog" aria-modal="true"><div class="box"><p id="retAskTxt"></p>
@@ -139,6 +153,8 @@
 <main>
 <!-- ================= COMMANDE ================= -->
 <section class="tab on" id="tab-cmd">
+  <div class="stale" id="stale"><span id="staleTxt"></span>
+    <button type="button" class="btn red" id="btnStale">▶ Commencer la soirée d'aujourd'hui</button></div>
   <div class="card">
     <h2>Tournées <button type="button" class="btn red small" id="btnTrip">🛵 Nouvelle tournée</button></h2>
     <div id="tripStrip"><p class="muted">Aucun livreur dehors.</p></div>
@@ -309,8 +325,10 @@
   var API = ROOT + '/caisse';
   var CKEY = (function () {
     var m = location.search.match(/[?&]k=([^&#]+)/);
-    if (m) { var k = decodeURIComponent(m[1]); ls(KKEY, k); history.replaceState(null, '', location.pathname); return k; }
-    return ls(KKEY);
+    if (m) { var k = decodeURIComponent(m[1]); ls(KKEY, k); return k; }   /* stays in the URL: a bookmark keeps it (12-07) */
+    var kept = ls(KKEY);
+    if (kept) try { history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(kept)); } catch (e) {}
+    return kept;
   })();
   function api(method, path, body) {
     return fetch(API + path, { method: method, cache: 'no-store',
@@ -398,6 +416,25 @@
     var b = $('net'), q = Q.length ? ' · ' + Q.length + ' en attente' : '';
     var txt = { start: 'Connexion…', ok: Q.length ? 'Envoi…' + q : 'Partagée', off: 'Hors ligne' + q, auth: '⚠ Clé refusée', nokey: '⚠ Pas de clé' }[netState];
     b.textContent = txt; b.className = 'net' + (netState === 'ok' ? ' ok' : netState === 'start' ? '' : ' bad');
+    var locked = netState === 'nokey' || netState === 'auth';
+    $('gate').classList.toggle('on', locked);
+    if (locked) $('gateWhy').textContent = netState === 'auth'
+      ? 'La clé de ce téléphone est refusée (ancienne clé ?) : rien ne sera partagé ni envoyé.'
+      : "Ce téléphone n'a pas la clé : rien ne sera partagé ni envoyé.";
+    renderStale();
+  }
+  /* the shared night is from an earlier evening: tonight's orders must not land in it (12-07) */
+  function renderStale() {
+    var old = netState === 'ok' && S && S.night && S.night.date !== today();
+    $('stale').classList.toggle('on', !!old);
+    if (old) $('staleTxt').textContent = '⚠ La soirée ouverte est celle du ' + S.night.date + ' (' + S.night.orders.length +
+      ' commandes). Commence la soirée d’aujourd’hui avant de noter les commandes de ce soir.';
+  }
+  function keyFrom(text) {
+    text = String(text || '').trim();
+    var m = text.match(/[?&]k=([^&#\s]+)/);
+    if (m) return decodeURIComponent(m[1]);
+    return /^[A-Za-z0-9_-]{12,80}$/.test(text) ? text : '';
   }
   function sync() {
     if (!CKEY) { setNet('nokey'); return; }
@@ -772,13 +809,15 @@
   $('retNo').addEventListener('click', function () { answerReturn(false); });
 
   ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }); });
-  function renderAll() { renderForm(); renderList(); renderNight(); renderTrips(); checkCancels(); checkReturns(); }
+  function renderAll() { renderForm(); renderList(); renderNight(); renderTrips(); checkCancels(); checkReturns(); renderStale(); }
 
   /* ---- actions ---- */
   function toast(m) { var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 1800); }
   function hhmm() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
   function saveOrder() {
+    if (netState === 'ok' && S.night.date !== today() && !draft.id &&
+        confirm('La soirée ouverte est celle du ' + S.night.date + '. Commencer la soirée d’aujourd’hui d’abord ?')) newNight();
     var r = calc(draft);
     if (!r.qty) { toast('Ajoute au moins un produit'); return; }
     draft.code = $('fCode').value.trim().toUpperCase().replace(/^#/, ''); draft.note = $('fNote').value.trim();
@@ -936,6 +975,14 @@
   $('btnCopy').addEventListener('click', function () { copy(summaryText()); });
   $('btnCsv').addEventListener('click', csv);
   $('btnNewNight').addEventListener('click', newNight);
+  $('btnStale').addEventListener('click', newNight);
+  $('gateGo').addEventListener('click', function () {
+    var k = keyFrom($('gateKey').value);
+    if (!k) { toast('Lien ou clé pas reconnu'); return; }
+    CKEY = k; ls(KKEY, k);
+    try { history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(k)); } catch (e) {}
+    setNet('start'); sync();
+  });
   $('btnWipe').addEventListener('click', function () {
     if (!confirm('Effacer TOUTES les commandes et les soirées archivées, sur tous les téléphones? (livreurs et réglages gardés)')) return;
     var old = S.night.id;
