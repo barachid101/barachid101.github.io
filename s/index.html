@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1b110d">
+<title>با رشيد · الطلب ديالك</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<!-- Customer link (2026-12-07, Saif's call). One order, read-only, 24 h. Darija only. No faces. -->
+<style>
+  :root { --red: #B3261E; --ember: #e2552b; --gold: #f2b544; --cream: #F2E8D5; --ink: #1b110d; --night: #24150f; --mute: #a8927d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--cream); font-family: 'Cairo', system-ui, sans-serif; }
+  body { min-height: 100vh; padding: 18px 16px 32px; max-width: 480px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  header img { width: 52px; height: 52px; border-radius: 50%; background: var(--cream); padding: 4px; }
+  header b { display: block; font-size: 22px; line-height: 1.1; }
+  header span { font-size: 13px; color: var(--mute); }
+
+  .hero { position: relative; overflow: hidden; border-radius: 22px; padding: 20px 18px 18px;
+    background: radial-gradient(120% 90% at 80% 0%, #3a1f15 0%, var(--night) 55%, #140b08 100%);
+    border: 1px solid #3a2419; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .hero h1 { margin: 0; font-size: 27px; line-height: 1.25; font-weight: 900; }
+  .hero .when { margin-top: 6px; font-size: 19px; font-weight: 700; color: var(--gold); min-height: 1.4em; }
+  .hero .when big { font-size: 30px; font-weight: 900; color: #fff; letter-spacing: .5px; }
+  .hero .sub { margin-top: 2px; font-size: 15px; color: var(--mute); min-height: 1.3em; }
+
+  /* stars */
+  .stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .2; animation: tw 3s ease-in-out infinite; }
+  @keyframes tw { 50% { opacity: .9; } }
+
+  /* the bowl (preparing) */
+  .bowl { position: relative; height: 150px; display: none; align-items: flex-end; justify-content: center; }
+  .bowl .dish { font-size: 84px; line-height: 1; filter: drop-shadow(0 10px 14px rgba(226,85,43,.35)); animation: bob 2.6s ease-in-out infinite; }
+  .bowl .steam { position: absolute; bottom: 82px; width: 16px; height: 46px; border-radius: 50%;
+    background: linear-gradient(to top, rgba(255,255,255,.55), rgba(255,255,255,0)); filter: blur(5px); animation: rise 2.8s ease-in infinite; }
+  .bowl .steam:nth-child(1) { margin-left: -46px; animation-delay: 0s; }
+  .bowl .steam:nth-child(2) { margin-left: 4px; animation-delay: .9s; }
+  .bowl .steam:nth-child(3) { margin-left: 52px; animation-delay: 1.8s; }
+  @keyframes rise { 0% { transform: translateY(12px) scaleX(.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-58px) scaleX(1.5); opacity: 0; } }
+  @keyframes bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
+
+  /* the road (on the way) */
+  .road { position: relative; height: 150px; margin-top: 10px; display: none; }
+  .road .lane { position: absolute; left: 0; right: 0; bottom: 26px; height: 34px; border-radius: 17px; background: #2d2622;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.05); overflow: hidden; }
+  .road .lane::after { content: ''; position: absolute; left: 0; right: 0; top: 16px; height: 3px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 18px, transparent 18px 36px); opacity: .8; animation: dash .7s linear infinite; }
+  @keyframes dash { to { background-position: 36px 0; } }
+  .road .trail { position: absolute; bottom: 26px; height: 34px; right: 0; border-radius: 17px;
+    background: linear-gradient(270deg, rgba(179,38,30,.0), rgba(226,85,43,.45)); transition: width 1.6s ease; }
+  .road .end { position: absolute; bottom: 4px; font-size: 13px; color: var(--mute); text-align: center; width: 70px; }
+  .road .end b { display: block; font-size: 30px; line-height: 1.1; }
+  .road .end.cart { right: -10px; } .road .end.home { left: -10px; }
+  .road .end.home b { animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow { 50% { filter: drop-shadow(0 0 10px var(--gold)); transform: scale(1.08); } }
+  .road .bike { position: absolute; bottom: 44px; font-size: 46px; line-height: 1; transition: right 1.6s ease;
+    transform: translateX(50%); }
+  .road .bike span { display: inline-block; animation: ride .45s ease-in-out infinite alternate; }
+  @keyframes ride { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-3px) rotate(1.5deg); } }
+  .road .bike .puff { position: absolute; top: 18px; right: -16px; width: 12px; height: 12px; border-radius: 50%;
+    background: rgba(255,255,255,.35); animation: puff 1s ease-out infinite; }
+  @keyframes puff { from { transform: translate(0,0) scale(.5); opacity: .8; } to { transform: translate(26px,-8px) scale(1.8); opacity: 0; } }
+
+  /* delivered */
+  .yay { display: none; height: 150px; align-items: center; justify-content: center; font-size: 96px; animation: pop .8s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes pop { from { transform: scale(.2) rotate(-20deg); opacity: 0; } }
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  .confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  .state-wait .bowl, .state-trip .road, .state-done .yay, .state-cancel .yay { display: flex; }
+  .state-trip .road { display: block; }
+
+  /* steps */
+  .steps { display: flex; justify-content: space-between; margin: 16px 2px 0; position: relative; }
+  .steps::before { content: ''; position: absolute; top: 21px; right: 12%; left: 12%; height: 3px; background: #3a2a22; }
+  .steps .bar { position: absolute; top: 21px; right: 12%; height: 3px; background: var(--ember); transition: width 1s ease; }
+  .step { position: relative; z-index: 1; text-align: center; flex: 1; font-size: 13px; color: var(--mute); }
+  .step i { display: flex; margin: 0 auto 4px; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center;
+    font-style: normal; font-size: 22px; background: #2a1c16; border: 2px solid #3a2a22; }
+  .step.on { color: var(--cream); font-weight: 700; }
+  .step.on i { background: var(--red); border-color: var(--ember); }
+  .step.now i { animation: ping 1.6s ease-out infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(226,85,43,.7); } 100% { box-shadow: 0 0 0 14px rgba(226,85,43,0); } }
+
+  .fun { margin: 16px 0 0; min-height: 26px; text-align: center; font-size: 16px; font-weight: 700; color: var(--cream); transition: opacity .4s; }
+
+  .card { margin-top: 14px; border-radius: 18px; background: #24170f; border: 1px solid #3a2419; padding: 14px 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 15px; color: var(--mute); font-weight: 700; }
+  .driver { display: flex; align-items: center; gap: 12px; }
+  .driver .av { width: 48px; height: 48px; border-radius: 50%; background: var(--red); display: flex; align-items: center; justify-content: center; font-size: 24px; flex: 0 0 auto; }
+  .driver b { font-size: 19px; }
+  .btns { display: flex; gap: 10px; margin-top: 12px; }
+  .btns a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border-radius: 14px;
+    font-size: 17px; font-weight: 800; text-decoration: none; color: #fff; }
+  .btns .call { background: var(--red); box-shadow: 0 6px 18px rgba(179,38,30,.4); }
+  .btns .wa { background: #1f8f4e; }
+  .lines { list-style: none; margin: 0; padding: 0; }
+  .lines li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #3a2a22; font-size: 16px; }
+  .lines li:last-child { border-bottom: 0; }
+  .cash { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 800;
+    background: rgba(242,181,68,.12); border-radius: 12px; padding: 10px 12px; color: var(--gold); }
+  .cash big { font-size: 24px; color: #fff; }
+  footer { margin-top: 18px; text-align: center; font-size: 14px; color: var(--mute); }
+  footer a { color: var(--cream); font-weight: 700; }
+  .gone { text-align: center; padding: 40px 10px; }
+  .gone b { display: block; font-size: 64px; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="../img/logo-plate-1006.svg" alt="">
+  <div><b>با رشيد</b><span>عشرين عام ونفس البنة</span></div>
+</header>
+
+<main id="app" hidden>
+  <section class="hero" id="hero">
+    <div class="stars" id="stars"></div>
+    <h1 id="title">…</h1>
+    <div class="when" id="when"></div>
+    <div class="sub" id="sub"></div>
+
+    <div class="bowl" aria-hidden="true"><span class="steam"></span><span class="steam"></span><span class="steam"></span><div class="dish">🍲</div></div>
+    <div class="road" aria-hidden="true">
+      <div class="lane"></div><div class="trail" id="trail"></div>
+      <div class="end cart"><b>🍲</b>با رشيد</div>
+      <div class="end home"><b>🏠</b>دارك</div>
+      <div class="bike" id="bike"><span>🛵</span><i class="puff"></i></div>
+    </div>
+    <div class="yay" id="yay" aria-hidden="true">🎉</div>
+
+    <div class="steps" aria-hidden="true">
+      <div class="bar" id="bar"></div>
+      <div class="step" id="s1"><i>🍲</i>كنوجدو</div>
+      <div class="step" id="s2"><i>🛵</i>فالطريق</div>
+      <div class="step" id="s3"><i>🏠</i>وصل</div>
+    </div>
+    <p class="fun" id="fun"></p>
+  </section>
+
+  <section class="card" id="drvCard" hidden>
+    <h2>الليفرور ديالك</h2>
+    <div class="driver"><div class="av">🛵</div><div><b id="drvName"></b><div style="color:var(--mute);font-size:14px">جاي عندك بالببوش سخون</div></div></div>
+    <div class="btns"><a class="call" id="drvCall" href="#">📞 عيّط ليه</a><a class="wa" id="drvWa" href="#" target="_blank" rel="noopener">💬 واتساب</a></div>
+  </section>
+
+  <section class="card">
+    <h2>الطلب ديالك</h2>
+    <ul class="lines" id="lines"></ul>
+    <div class="cash" id="cashBox"><span>💵 خلّص عند الباب</span><big id="cash"></big></div>
+  </section>
+
+  <footer>محتاج شي حاجة؟ <a href="tel:+212643392648">عيّط لبا رشيد</a></footer>
+</main>
+
+<div class="gone" id="gone" hidden><b>⏳</b><h2>هاد الرابط سالا</h2><p style="color:var(--mute)">محتاج شي حاجة؟ <a style="color:var(--cream)" href="tel:+212643392648">عيّط لبا رشيد</a></p></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+(function () {
+  'use strict';
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  /* tests only: on 127.0.0.1/localhost the API root can be pointed at a local server */
+  var ROOT = (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root')) ||
+    'https://suivipatient.duckdns.org/barachid';
+  var m = location.search.match(/[?&]t=([^&#]+)/), TOKEN = m ? decodeURIComponent(m[1]) : '';
+  var HELP_CALL = '212643392648', HELP_WA = '212677710579';
+  var FUN = {
+    wait: ['الببوش كيغلي على خاطرو 🔥', 'كنعمرو ليك البول مزيان 🥣', 'الشوربة كتاخد البنة ديالها ✨', 'عشرين عام ونفس البنة 🍲'],
+    trip: ['الببوش سخون ومسدود مزيان 🔒', 'وجّد الملاعق 🥄', 'الشوربة كتسناك 🍲', 'الموطور كيطير… ولكن بالقانون 😄', 'شوية ونكونو عند الباب 🚪', 'عشرين عام ونفس البنة ✨']
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var V = null, funI = 0, celebrated = false, timer = null;
+
+  function hm(iso) { var d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  (function stars() {
+    var h = '';
+    for (var i = 0; i < 26; i++) h += '<i style="top:' + (Math.random() * 60).toFixed(1) + '%;left:' + (Math.random() * 100).toFixed(1) + '%;animation-delay:' + (Math.random() * 3).toFixed(2) + 's"></i>';
+    $('stars').innerHTML = h;
+  })();
+
+  function confetti() {
+    if (celebrated) return; celebrated = true;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cols = ['#B3261E', '#e2552b', '#f2b544', '#F2E8D5', '#1f8f4e'], h = '';
+    for (var i = 0; i < 70; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + cols[i % cols.length] +
+      ';animation-duration:' + (2.4 + Math.random() * 2.2).toFixed(2) + 's;animation-delay:' + (Math.random() * 0.8).toFixed(2) + 's"></i>';
+    $('confetti').innerHTML = h;
+    setTimeout(function () { $('confetti').innerHTML = ''; }, 6000);
+  }
+
+  function render() {
+    var v = V, st = v.status;
+    $('app').hidden = false; $('gone').hidden = true;
+    $('hero').className = 'hero state-' + st;
+    var when = '', sub = '', title = '';
+    if (st === 'wait') { title = 'كنوجدو ليك الطلب 🍲'; sub = 'غادي نصيفطوه ليك قريب — بقا معانا'; }
+    else if (st === 'trip') {
+      title = 'الطلب ديالك فالطريق 🛵';
+      if (v.window && v.window.soon) when = '<big>قريب يوصل!</big> 🔥';
+      else if (v.window) when = 'غادي يوصلك بين <big>' + hm(v.window.from) + '</big> و <big>' + hm(v.window.to) + '</big>';
+      sub = v.stops_before > 0 ? 'قبلك ' + (v.stops_before === 1 ? 'كليان واحد' : v.stops_before + ' ديال الكليان') + ' — من بعد نتا 😉' : 'نتا الجاي! 🎯';
+    } else if (st === 'done') { title = 'بصحتك! 🎉'; when = v.done_at ? 'وصل على ' + hm(v.done_at) : ''; sub = 'شكرا على الثقة ❤️ — كول وهو سخون 😋'; }
+    else { title = 'الطلب تلغى'; sub = 'إلا كان شي غلط، عيّط لينا ونحلّوها'; }
+    $('title').textContent = title; $('when').innerHTML = when; $('sub').textContent = sub;
+    $('yay').textContent = st === 'cancel' ? '🙏' : '🎉';
+
+    var stage = st === 'done' ? 3 : st === 'trip' ? 2 : st === 'wait' ? 1 : 0;
+    ['s1', 's2', 's3'].forEach(function (id, i) {
+      $(id).className = 'step' + (i < stage ? ' on' : '') + (i === stage - 1 && st !== 'done' ? ' now' : '');
+    });
+    $('bar').style.width = (stage <= 1 ? 0 : stage === 2 ? 38 : 76) + '%';
+
+    var p = Math.max(0, Math.min(1, +v.progress || 0));
+    $('bike').style.right = (8 + p * 76) + '%';     /* from the cart (right) to the house (left) */
+    $('trail').style.width = (8 + p * 76) + '%';
+
+    var d = v.driver || {}, showDrv = st === 'trip' || st === 'done';
+    $('drvCard').hidden = !showDrv || !d.name;
+    $('drvName').textContent = d.name || '';
+    $('drvCall').href = 'tel:+' + (d.phone || HELP_CALL);
+    $('drvWa').href = 'https://wa.me/' + (d.phone || HELP_WA);
+
+    $('lines').innerHTML = (v.lines || []).map(function (l) { return '<li><span>' + esc(l.nm) + '</span><b>×' + esc(l.q) + '</b></li>'; }).join('');
+    $('cashBox').hidden = st === 'done' || st === 'cancel' || v.cash == null;
+    $('cash').textContent = (v.cash == null ? '' : v.cash) + ' درهم';
+    if (st === 'done') confetti();
+    rotate(true);
+  }
+
+  function rotate(first) {
+    var list = V && FUN[V.status];
+    if (!list) { $('fun').textContent = ''; return; }
+    if (first && $('fun').textContent) return;
+    $('fun').style.opacity = 0;
+    setTimeout(function () { $('fun').textContent = list[funI++ % list.length]; $('fun').style.opacity = 1; }, first ? 0 : 400);
+  }
+
+  function gone() { $('app').hidden = true; $('gone').hidden = false; clearInterval(timer); }
+
+  function load() {
+    if (!TOKEN) { gone(); return; }
+    fetch(ROOT + '/suivi/' + encodeURIComponent(TOKEN), { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) { gone(); return null; }
+      return r.ok ? r.json() : null;
+    }).then(function (v) {
+      if (!v) return;
+      var prev = V && V.status; V = v;
+      if (prev && prev !== v.status) $('fun').textContent = '';
+      render();
+      if (v.status === 'done' || v.status === 'cancel') { clearInterval(timer); timer = null; }
+    }).catch(function () {});
+  }
+
+  load();
+  timer = setInterval(function () { if (!document.hidden) load(); }, 15000);
+  setInterval(function () { if (!document.hidden && V) rotate(false); }, 5000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && timer) load(); });
+})();
+</script>
+</body>
+</html>

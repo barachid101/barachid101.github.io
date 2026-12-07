@@ -121,6 +121,12 @@
   .sug ol { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
   .sug .btn { width: 100%; }
   a.addret.wa { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: #e7f7ec; border-color: #25D366; color: #128C7E; font-size: 18px; }
+  a.addret.cl { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; }
+  a.addret.cl.sent { opacity: .55; }
+  a.addret.cl.hot { background: var(--red); border-color: var(--red); color: #fff; animation: hotp 1.4s ease-in-out infinite; }
+  @keyframes hotp { 50% { transform: scale(1.06); } }
+  .dphone { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .dphone b { flex: 0 0 90px; overflow: hidden; text-overflow: ellipsis; }
   .chip.busy { border-style: dashed; color: var(--mute); }
   #driverStatus { font-size: 13px; color: var(--mute); }
   .ask { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; }
@@ -225,11 +231,13 @@
   <div class="card">
     <h2>Livreurs ce soir</h2>
     <div class="chips" id="driverEdit"></div>
+    <div id="driverPhones"></div>
     <div class="row" style="margin-top:8px">
       <input id="newDriver" placeholder="Nom du livreur" autocomplete="off">
       <button type="button" class="btn" id="btnAddDriver" style="flex:0 0 auto">Ajouter</button>
     </div>
-    <p class="muted">Ajoute-les avant la soirée. Un livreur qui a déjà des commandes ne peut pas être supprimé.</p>
+    <p class="muted">Ajoute-les avant la soirée. Un livreur qui a déjà des commandes ne peut pas être supprimé.
+      Le numéro du livreur apparaît sur le lien du client (📞 appeler) — gardé d’une soirée à l’autre. Sans numéro : le numéro BaRachid.</p>
   </div>
   <div class="card">
     <h2>Partager la caisse</h2>
@@ -587,6 +595,7 @@
         (o.status === 'miss' ? '—' : dh(r.profit)) + '</div></div>' +
         (function () { var t = returnFor(o); return t ? '<button type="button" class="addret" data-addret="' + esc(t.id) + '|' + esc(o.id) + '">🔁 ' + esc(t.driver) + ' a ça sur la moto — Ajouter</button>' : ''; })() +
         (waNum(o.phone) ? '<a class="addret wa" href="https://wa.me/' + waNum(o.phone) + '" target="_blank" rel="noopener" title="WhatsApp (appel : touche 📞 dans la discussion)">💬</a>' : '') +
+        custBtns(o) +
         (o.trip ? (o.dstate !== 'done' ? '<button type="button" class="addret" title="Marquer livrée" data-hmark="' + esc(o.trip) + '|' + esc(o.id) + '|done">✅</button>' : '') +
           (o.dstate !== 'cancel' ? '<button type="button" class="addret" title="Marquer annulée" data-hmark="' + esc(o.trip) + '|' + esc(o.id) + '|cancel">↩️</button>' : '') : '') +
         '<button type="button" class="del" data-del="' + esc(o.id) + '" aria-label="Supprimer la commande">🗑</button></div>';
@@ -613,6 +622,10 @@
     $('driverEdit').innerHTML = S.night.drivers.map(function (d) {
       return '<span class="chip">' + esc(d) + ' <button type="button" data-deldriver="' + esc(d) + '" aria-label="Supprimer ' + esc(d) + '" style="border:0;background:none;font-weight:800;color:var(--bad);min-height:0">×</button></span>';
     }).join('') || '<span class="muted">Aucun livreur.</span>';
+    var ph = st.driverPhones || {};
+    $('driverPhones').innerHTML = S.night.drivers.map(function (d) {
+      return '<div class="dphone"><b>📞 ' + esc(d) + '</b><input type="tel" inputmode="tel" placeholder="06 / 07…" data-dphone="' + esc(d) + '" value="' + esc(ph[d] || '') + '"></div>';
+    }).join('');
     $('kpis').innerHTML = [['Commandes livrées', t.n + (t.miss ? ' <small class="muted">(+' + t.miss + ' ratée)</small>' : '')], ['Encaissé', dh(t.cash)],
       ['Dépenses', dh(t.food + t.pack + t.driver)], ['Profit réel', '<span class="' + (t.profit >= 0 ? 'profit' : 'neg') + '">' + dh(t.profit) + '</span>'],
       ['Panier moyen', dh(t.n ? t.cash / t.n : 0)], ['Profit / commande', dh(t.n ? t.profit / t.n : 0)],
@@ -667,6 +680,29 @@
     if (/^[5-7]\d{8}$/.test(d)) d = '212' + d;
     return /^212[5-7]\d{8}$/.test(d) ? d : '';
   }
+  /* customer link + review nudge (12-07): one tap opens WhatsApp with the ready message */
+  var LINK_BASE = 'https://barachid101.github.io/s/?t=';
+  var MSG_LINK = 'السلام 👋 الطلب ديالك من با رشيد خرج فالطريق 🛵🔥\nتبّع الطلب ديالك هنا 👇\n';
+  var MSG_REVIEW = 'السلام 👋 شنو بان ليك فالببوش ديال با رشيد؟ 🍲\nعطينا رأيك من 1 حتى 5 ⭐ — كيهمنا بزاف 🙏';
+  function waLink(phone, text) { var w = waNum(phone); return 'https://wa.me/' + (w || '') + '?text=' + encodeURIComponent(text); }
+  function custBtns(o) {
+    var out = '';
+    if (o.ctok && o.dstate === 'trip')
+      out += '<a class="addret cl' + (o.link_at ? ' sent' : '') + '" data-flag="link" data-fid="' + esc(o.id) + '" href="' + waLink(o.phone, MSG_LINK + LINK_BASE + o.ctok) +
+        '" target="_blank" rel="noopener" title="Envoyer le lien de suivi au client">📤' + (o.link_at ? '✓' : ' lien') + '</a>';
+    if (o.dstate === 'done') {
+      var hot = !o.review_at && o.done_at && (Date.now() - new Date(o.done_at).getTime()) >= 30 * 60000;
+      out += '<a class="addret cl' + (o.review_at ? ' sent' : hot ? ' hot' : '') + '" data-flag="review" data-fid="' + esc(o.id) + '" href="' + waLink(o.phone, MSG_REVIEW) +
+        '" target="_blank" rel="noopener" title="Demander son avis au client">⭐' + (o.review_at ? '✓' : ' avis') + '</a>';
+    }
+    return out;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-flag]'); if (!a) return;
+    var o = orderById(a.dataset.fid), f = a.dataset.flag === 'link' ? 'link_at' : 'review_at';
+    if (o && !o[f]) { o[f] = new Date().toISOString(); setTimeout(renderList, 300); }
+    api('POST', '/order/' + encodeURIComponent(a.dataset.fid) + '/flag', { what: a.dataset.flag }).catch(function () {});
+  });
   function orderById(id) { return S.night.orders.find(function (o) { return o.id === id; }); }
   function bikeStock(trip, orders) {
     var stock = {}, byId = {};
@@ -1062,9 +1098,17 @@
   });
   $('btnDefaults').addEventListener('click', function () {
     if (!confirm('Remettre tous les prix et recettes par défaut?')) return;
-    S.settings = defaults(); queue({ t: 'meta' }); renderSettings(); renderAll(); toast('Valeurs par défaut');
+    var keepPh = S.settings.driverPhones; S.settings = defaults(); if (keepPh) S.settings.driverPhones = keepPh; queue({ t: 'meta' }); renderSettings(); renderAll(); toast('Valeurs par défaut');
   });
   document.addEventListener('change', function (e) {
+    var dp = e.target.dataset && e.target.dataset.dphone;
+    if (dp !== undefined) {
+      var v = e.target.value.trim();
+      if (v && !waNum(v)) { toast('Numéro pas valide (06… / 07…)'); return; }
+      S.settings.driverPhones = S.settings.driverPhones || {};
+      if (v) S.settings.driverPhones[dp] = v; else delete S.settings.driverPhones[dp];
+      queue({ t: 'meta' }); toast('Numéro de ' + dp + ' enregistré'); return;
+    }
     var p = e.target.dataset && e.target.dataset.set; if (!p) return;
     var parts = p.split('.'), o = S.settings;
     for (var i = 0; i < parts.length - 1; i++) o = o[parts[i]];
