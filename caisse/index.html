@@ -902,7 +902,10 @@
   function hm(iso) { var d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   /* 12-08: the driver page is served by the server itself (same address as its data: a Redmi browser
      refused the github.io → server answers) */
-  function tripUrl(token) { return ROOT + '/d?t=' + encodeURIComponent(token); }
+  /* 12-08: drivers get the second address — a Redmi could not reach the duckdns name at all, the sslip.io
+     one works (Saif tested). Local tests keep the local server. */
+  var DRIVER_ROOT = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? ROOT : 'https://barachid.2-28-6-202.sslip.io/barachid';
+  function tripUrl(token) { return DRIVER_ROOT + '/d?t=' + encodeURIComponent(token); }
   function itemsTxt(o) { return calc(o).lines.map(function (l) { return l.nm + ' ×' + l.q; }).join(' · '); }
 
   function renderTrips() {

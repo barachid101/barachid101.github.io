@@ -166,8 +166,11 @@
   'use strict';
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   /* tests only: on 127.0.0.1/localhost the API root can be pointed at a local server */
-  var ROOT = (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root')) ||
-    'https://suivipatient.duckdns.org/barachid';
+  /* two addresses for the same server (12-08): some phones cannot reach one of them — on a network
+     failure the page switches to the other */
+  var LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root');
+  var ROOTS = LOCAL ? [LOCAL] : ['https://barachid.2-28-6-202.sslip.io/barachid', 'https://suivipatient.duckdns.org/barachid'];
+  var ri = 0, ROOT = ROOTS[0];
   var m = location.search.match(/[?&]t=([^&#]+)/), TOKEN = m ? decodeURIComponent(m[1]) : '';
   var HELP_CALL = '212643392648', HELP_WA = '212677710579';
   var FUN = {
@@ -256,7 +259,7 @@
       if (prev && prev !== v.status) $('fun').textContent = '';
       render();
       if (v.status === 'done' || v.status === 'cancel') { clearInterval(timer); timer = null; }
-    }).catch(function () {});
+    }).catch(function () { if (ROOTS.length > 1) { ri = (ri + 1) % ROOTS.length; ROOT = ROOTS[ri]; if (!V) setTimeout(load, 500); } });
   }
 
   load();
