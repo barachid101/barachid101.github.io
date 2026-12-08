@@ -96,6 +96,22 @@
   .olist .o { border-left: 6px solid var(--line); padding-left: 8px; }
   .olist .o.done { background: #e3f3e6; }
   .olist .o.cancel { background: #fbe9e7; }
+  .tag.cok { background: #d8efdc; color: var(--ok); } .tag.cmiss { background: #f6d5d2; color: var(--bad); font-weight: 700; }
+  nav .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--amber); color: #fff; font-size: 12px; }
+  .notifs { position: fixed; left: 8px; right: 8px; top: 8px; z-index: 35; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+  .notif { pointer-events: auto; background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: 15px;
+    border-left: 6px solid var(--amber); box-shadow: 0 6px 18px rgba(0,0,0,.3); animation: nin .25s ease-out; }
+  .notif small { display: block; font-weight: 400; opacity: .85; }
+  @keyframes nin { from { transform: translateY(-20px); opacity: 0; } }
+  .lead { background: var(--card); border: 1px solid #e6d9c4; border-left: 7px solid #ccc; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .lead.g { border-left-color: #1f7a3a; } .lead.a { border-left-color: #c8802d; } .lead.r { border-left-color: #b5301f; }
+  .lead.st-confirmed { opacity: .65; } .lead.st-lost { opacity: .45; }
+  .lead .hd { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .lead .late { color: var(--bad); }
+  .lead .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .lead .acts button, .lead .acts a { flex: 1 1 auto; min-height: 44px; border-radius: 10px; border: 1px solid #ddd0bb; background: #fff; font-weight: 700; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink); padding: 0 10px; }
+  .lead .acts .go { background: var(--ok); border-color: var(--ok); color: #fff; }
   .tag.st-wait { background: #efe4d2; } .tag.st-trip { background: #fde7c4; color: #7a4b12; }
   .tag.st-done { background: #cdebd5; color: var(--ok); } .tag.st-cancel { background: #f6d5d2; color: var(--bad); }
   .tag.nogeo { background: #fff; border: 1px dashed var(--amber); }
@@ -144,6 +160,7 @@
     <button type="button" class="net" id="net">…</button></div>
   <nav>
     <button type="button" data-tab="cmd" class="on">Commande</button>
+    <button type="button" data-tab="dem">📥 Demandes<span class="badge" id="demBadge" hidden></span></button>
     <button type="button" data-tab="soir">Soirée</button>
     <button type="button" data-tab="reg">Réglages</button>
   </nav>
@@ -157,6 +174,7 @@
   <button type="button" class="btn red" id="gateGo" style="width:100%;margin-top:10px">Connecter</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="notifs" id="notifs" aria-live="polite"></div>
 <button type="button" class="alert" id="alert" role="alert"></button>
 <div class="ask" id="retAsk" role="dialog" aria-modal="true"><div class="box"><p id="retAskTxt"></p>
   <div class="row"><button type="button" class="btn ghost" id="retNo">Plus tard</button>
@@ -206,6 +224,7 @@
         <div id="driverStatus"></div>
         <div class="row" style="margin-top:6px">
           <div><label for="fCode">Code du message</label><input id="fCode" autocomplete="off" placeholder="ex. 5DPE" style="text-transform:uppercase"></div>
+          <div><label for="fName">Nom client</label><input id="fName" autocomplete="off" placeholder="ex. Hamza"></div>
           <div><label for="fPhone">Téléphone client</label><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="06…"></div>
           <div><label for="fNote">Note / quartier</label><input id="fNote" autocomplete="off" placeholder="ex. Castilla"></div>
         </div>
@@ -224,6 +243,22 @@
     <h2>Commandes de la soirée <span class="muted" id="countLbl"></span></h2>
     <div class="olist" id="olist"></div>
   </div>
+</section>
+
+<!-- ================= DEMANDES (12-08) ================= -->
+<section class="tab" id="tab-dem">
+  <div class="card">
+    <h2>📥 Demandes du site ce soir</h2>
+    <p class="muted" id="demSum"></p>
+    <div class="row" style="gap:8px">
+      <button type="button" class="btn ghost" id="btnNotif">🔔 Activer les notifications</button>
+      <button type="button" class="btn ghost" id="btnAskNum">💬 Copier «demander le numéro»</button>
+    </div>
+    <p class="muted" style="margin:6px 0 0">Couleur = infos pour livrer : <b style="color:#1f7a3a">vert</b> panier + position ·
+      <b style="color:#c8802d">orange</b> sans position · <b style="color:#b5301f">rouge</b> contact seul (panier dans WhatsApp).
+      «✅ Confirmer» ouvre la commande déjà remplie.</p>
+  </div>
+  <div id="leadList"></div>
 </section>
 
 <!-- ================= SOIRÉE ================= -->
@@ -385,6 +420,9 @@
       S.trips = st.trips || [];
     } else {
       S.trips = st.trips || [];
+    }
+    S.leads = st.leads || []; fromServer = true;
+    if (pendingMeta) {
       S.night.orders = st.meta.night.id === S.night.id ? st.orders : [];
     }
     Q.forEach(function (op) {
@@ -400,6 +438,7 @@
       if (draft && draft.id && !S.night.orders.some(function (o) { return o.id === draft.id; })) { newDraft(); toast('Commande supprimée sur un autre téléphone'); }
       renderAll();
     }
+    checkEvents();
   }
   /* first sync of this phone: keep what it logged before sharing existed */
   function join(st) {
@@ -469,7 +508,7 @@
   var draft;
   function newDraft() {
     var d = S.night.drivers;
-    draft = { id: null, items: {}, mode: 'auto', driver: '', status: 'ok', code: '', phone: '', note: '', loc: '' };
+    draft = { id: null, items: {}, mode: 'auto', driver: '', status: 'ok', code: '', phone: '', name: '', note: '', loc: '' };
   }
 
   function prod(k) { var ps = S.settings.products; for (var i = 0; i < ps.length; i++) if (ps[i].k === k) return ps[i]; return null; }
@@ -524,6 +563,7 @@
     $('statusChips').innerHTML = [['ok', 'Livrée'], ['miss', 'Ratée / annulée']].map(function (s) {
       return '<button type="button" class="chip' + (draft.status === s[0] ? ' on' : '') + '" data-status="' + s[0] + '">' + s[1] + '</button>';
     }).join('');
+    $('fName').value = draft.name || '';
     $('fCode').value = draft.code; $('fPhone').value = draft.phone || ''; $('fNote').value = draft.note; $('fLoc').value = draft.loc || '';
     $('delSlot').innerHTML = draft.id ? '<button type="button" class="btn ghost small" data-del="' + esc(draft.id) + '" style="margin-top:8px;color:var(--bad)">Supprimer cette commande</button>' : '';
     $('formTitle').textContent = draft.id ? 'Modifier la commande' : 'Nouvelle commande';
@@ -585,6 +625,7 @@
       var border = open ? ageColor(age, lateMin()) : (o.dstate === 'done' ? '#1f7a3a' : o.dstate === 'cancel' ? '#a3221b' : '#ddd0bb');
       return '<div class="o' + (o.dstate === 'done' ? ' done' : o.dstate === 'cancel' ? ' cancel' : '') + '" data-oid="' + esc(o.id) +
         '" style="border-left-color:' + border + '"><button type="button" data-edit="' + o.id + '"><b>' + o.t + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') +
+        (o.name ? '👤 ' + esc(o.name) + ' ' : '') + completeTag(o) +
         (age != null ? '<span class="age" title="' + (o.t0src === 'site' ? 'depuis le site' : 'depuis la saisie') + '">' + age + ' min</span> ' : '') +
         (st ? '<span class="tag ' + st[0] + '">' + st[1] + '</span>' : '') +
         (o.dstate && o.mode !== 'pickup' && !o.geo ? '<span class="tag nogeo">📍?</span>' : '') +
@@ -703,6 +744,126 @@
     if (o && !o[f]) { o[f] = new Date().toISOString(); setTimeout(renderList, 300); }
     api('POST', '/order/' + encodeURIComponent(a.dataset.fid) + '/flag', { what: a.dataset.flag }).catch(function () {});
   });
+  /* ---- 12-08: completeness, Demandes, notifications ---------------------------------------- */
+  var fromServer = false;
+  function missingFor(o) {
+    if (o.mode === 'pickup' || o.status === 'miss' || o.dstate === 'done' || o.dstate === 'cancel') return null;
+    var m = [];
+    if (!o.geo && !o.loc) m.push('📍');
+    if (!waNum(o.phone)) m.push(o.name ? '📞' : '📞/👤');
+    return m;
+  }
+  function completeTag(o) {
+    var m = missingFor(o); if (!m) return '';
+    return m.length ? '<span class="tag cmiss">manque ' + m.join(' ') + '</span>' : '<span class="tag cok">✓ complet</span>';
+  }
+  var LEAD_ST = { 'new': '🆕 nouveau', noanswer: '📵 pas de réponse', confirmed: '✅ dans la caisse', lost: '❌ pas reçu' };
+  var LEAD_KIND = { cart: '🛒 site', wa: '💬 WhatsApp', call: '📞 appel' };
+  var LEAD_RANK = { 'new': 0, noanswer: 1, confirmed: 2, lost: 3 };
+  var MSG_ASKNUM = 'باش الليفرور يوصل ليك مزيان 🛵، عطينا نمرة التليفون ديالك من فضلك 🙏';
+  function leadItems(l) {
+    return Object.keys(l.items || {}).map(function (k) { var p = prod(k); return (p ? p.nm : k) + ' ×' + l.items[k]; }).join(' · ');
+  }
+  function leadColor(l) { return !Object.keys(l.items || {}).length ? 'r' : !l.maps ? 'a' : 'g'; }
+  function minsAgo(iso) { var t = new Date(iso).getTime(); return isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 60000)) : null; }
+  function leads() { return S.leads || []; }
+  function renderLeads() {
+    var ls = leads().slice().sort(function (a, b) { return (LEAD_RANK[a.state] - LEAD_RANK[b.state]) || (a.at < b.at ? 1 : -1); });
+    var c = { 'new': 0, noanswer: 0, confirmed: 0, lost: 0 };
+    ls.forEach(function (l) { c[l.state] = (c[l.state] || 0) + 1; });
+    var due = c['new'] + c.noanswer;
+    $('demBadge').hidden = !due; $('demBadge').textContent = due;
+    $('demSum').textContent = '🆕 ' + c['new'] + ' · 📵 ' + c.noanswer + ' · ✅ ' + c.confirmed + ' · ❌ ' + c.lost;
+    $('leadList').innerHTML = ls.map(function (l) {
+      var age = minsAgo(l.at), it = leadItems(l), open = l.state === 'new' || l.state === 'noanswer';
+      var sinceMark = minsAgo(l.state_at);
+      var late = (l.state === 'new' && age >= 10) || (l.state === 'noanswer' && sinceMark >= 10);
+      var miss = [];
+      if (!it) miss.push('panier'); if (!l.maps) miss.push('📍 position'); if (!l.phone) miss.push('📞 numéro');
+      return '<div class="lead ' + leadColor(l) + ' st-' + l.state + '" data-lead="' + esc(l.code) + '">' +
+        '<div class="hd"><span>#' + esc(l.code) + ' · ' + hm(l.at) + ' · <span class="' + (late ? 'late' : '') + '">' + age + ' min</span></span>' +
+        '<span>' + (LEAD_ST[l.state] || l.state) + (l.state === 'noanswer' && l.tries > 1 ? ' ×' + l.tries : '') + '</span></div>' +
+        '<div>' + (LEAD_KIND[l.kind] || esc(l.kind)) + ' · ' + (it ? '<bdi>' + esc(it) + '</bdi>' : '<i>contact seul — le panier est dans WhatsApp</i>') +
+        (l.total ? ' · <b>' + dh(l.total) + '</b>' : '') + '</div>' +
+        '<div class="muted">' + (l.camp ? '📣 ' + esc(l.camp) : l.src === 'bio' ? '📱 bio Instagram' : l.src === 'ad' ? '📣 pub' : '🔗 direct') +
+        (open && miss.length ? ' · manque : ' + miss.join(', ') : '') + (l.unknown && l.unknown.length ? ' · ⚠ article inconnu' : '') +
+        (late ? ' · <b class="late">' + (l.state === 'new' ? 'à traiter !' : 'relancer !') + '</b>' : '') + '</div>' +
+        '<div class="acts">' +
+        (l.state === 'confirmed' ? (l.order_id ? '<button type="button" data-ledit="' + esc(l.order_id) + '">✏️ Voir la commande</button>' : '') :
+          '<button type="button" class="go" data-lconf="' + esc(l.code) + '">✅ Confirmer</button>' +
+          (l.state === 'lost' ? '<button type="button" data-lst="' + esc(l.code) + '|new">↩️ Remettre</button>' :
+            '<button type="button" data-lst="' + esc(l.code) + '|noanswer">📵 Pas de réponse</button>' +
+            '<button type="button" data-lst="' + esc(l.code) + '|lost">❌ Pas reçu</button>')) +
+        (waNum(l.phone) ? '<a class="wa" href="https://wa.me/' + waNum(l.phone) + '" target="_blank" rel="noopener">💬</a>' : '') +
+        '</div></div>';
+    }).join('') || '<p class="muted" style="padding:0 12px">Aucune demande du site pour l’instant.</p>';
+  }
+  function confirmLead(code) {
+    var l = leads().find(function (x) { return x.code === code; }); if (!l) return;
+    newDraft();
+    draft.items = JSON.parse(JSON.stringify(l.items || {})); draft.code = l.code; draft.loc = l.maps || '';
+    if (waNum(l.phone)) draft.phone = '0' + waNum(l.phone).slice(3);
+    document.querySelector('[data-tab="cmd"]').click(); renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast(Object.keys(draft.items).length ? 'Remplie ✓ — ajoute nom / numéro puis Enregistrer' : 'Ajoute les produits du message WhatsApp');
+  }
+  function setLead(code, state) {
+    var l = leads().find(function (x) { return x.code === code; });
+    if (l) { l.state = state; l.state_at = new Date().toISOString(); if (state === 'noanswer') l.tries = (l.tries || 0) + 1; renderLeads(); }
+    flush().then(function () { return api('POST', '/lead/' + encodeURIComponent(code), { state: state }); })
+      .then(function () { sync(); }, function () { toast('Pas de réseau — réessaie'); });
+  }
+  /* every action → a banner + sound + vibration on the page; a phone notification when the caisse is
+     in the background (needs «🔔 Activer»). The first server answer is the baseline: no flood. */
+  var EV = { init: false, leads: {}, dstate: {}, trips: {} }, swReg = null, baseTitle = document.title, flashT = null;
+  function notify(title, body, tab) {
+    var box = document.createElement('div');
+    box.className = 'notif'; box.innerHTML = esc(title) + (body ? '<small>' + esc(body) + '</small>' : '');
+    box.addEventListener('click', function () { if (tab) { var b = document.querySelector('[data-tab="' + tab + '"]'); if (b) b.click(); } box.remove(); });
+    $('notifs').appendChild(box);
+    while ($('notifs').children.length > 4) $('notifs').firstChild.remove();
+    setTimeout(function () { box.remove(); }, tab === 'dem' ? 25000 : 10000);
+    beep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (document.hidden) {
+      if (swReg && window.Notification && Notification.permission === 'granted')
+        try { swReg.showNotification(title, { body: body || '', tag: title, renotify: true, icon: '../img/icon.png' }); } catch (e) {}
+      clearInterval(flashT); var on = false;
+      flashT = setInterval(function () { document.title = (on = !on) ? '🔔 ' + title : baseTitle; }, 1000);
+    }
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { clearInterval(flashT); document.title = baseTitle; } });
+  function checkEvents() {
+    if (!fromServer) return;
+    var first = !EV.init;
+    leads().forEach(function (l) {
+      if (EV.leads[l.code]) return;
+      EV.leads[l.code] = 1;
+      if (!first) notify('📥 Nouvelle demande #' + l.code + (l.total ? ' · ' + dh(l.total) : ''),
+        (LEAD_KIND[l.kind] || '') + ' — ' + (leadItems(l) || 'contact WhatsApp'), 'dem');
+    });
+    S.night.orders.forEach(function (o) {
+      var p = EV.dstate[o.id];
+      if (!first && p && p !== o.dstate) {
+        var t = trips().find(function (x) { return x.id === o.trip; }), who = t ? t.driver : 'Le livreur';
+        if (o.dstate === 'done') notify('✅ ' + who + ' a livré', (o.name ? o.name + ' · ' : '') + (o.code ? '#' + o.code + ' · ' : '') + itemsTxt(o));
+        if (o.dstate === 'trip' && p === 'wait') notify('🛵 Partie avec ' + who, (o.code ? '#' + o.code + ' · ' : '') + itemsTxt(o));
+      }
+      EV.dstate[o.id] = o.dstate;
+    });
+    trips().forEach(function (t) {
+      var p = EV.trips[t.id];
+      if (!first && p === false && t.closed_at) notify('🏁 ' + t.driver + ' a fini sa tournée', t.done + '/' + t.total + ' livrées · retour ≈ ' + hm(t.return_at));
+      EV.trips[t.id] = !!t.closed_at;
+    });
+    EV.init = true;
+  }
+  function notifState() {
+    var b = $('btnNotif'); if (!b) return;
+    if (!window.Notification || !navigator.serviceWorker) { b.textContent = '🔔 Notifications : bannière + son (pas de notif système ici)'; b.disabled = true; return; }
+    if (Notification.permission === 'granted') {
+      b.textContent = '🔔 Notifications activées ✓';
+      if (!swReg) navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; }, function () {});
+    } else if (Notification.permission === 'denied') b.textContent = '🔕 Notifications bloquées (réglages du navigateur)';
+  }
   function orderById(id) { return S.night.orders.find(function (o) { return o.id === id; }); }
   function bikeStock(trip, orders) {
     var stock = {}, byId = {};
@@ -788,8 +949,14 @@
             function () { sug.err = true; })
       .then(function () { sug.busy = false; renderSug(); });
   }
+  /* drivers, freest first (12-08): tournée 1 → the one free now (or back soonest), tournée 2 → next */
+  function freeOrder() {
+    return S.night.drivers.map(function (d, i) { var u = busyUntil(d); return { d: d, u: u, at: u ? new Date(u).getTime() : 0, i: i }; })
+      .sort(function (a, b) { return a.at - b.at || a.i - b.i; });
+  }
   function renderSug() {
     var el = $('tripSug'); if (!el) return;
+    var fo = freeOrder();
     if (!sug.data) { el.innerHTML = '<p class="muted">' + (sug.err ? 'Suggestions indisponibles (réseau) — 🔄' : 'Calcul…') + '</p>'; return; }
     var gs = sug.data.groups || [], h = '';
     if (!gs.length) h = '<p class="muted">Aucune commande avec position en attente.</p>';
@@ -798,7 +965,8 @@
         g.order.length + ' cmd · ≈ ' + Math.round(g.total_min) + ' min au total (dernière livraison ≈ ' +
         Math.round(g.total_min - (g.return_min || 0)) + ' min + retour à la charrette ≈ ' + Math.round(g.return_min || 0) + ' min)' +
         ' · plus ancienne ' + g.oldest_min + ' min' +
-        (g.late_min > 0 ? ' · <span style="color:var(--bad)">⚠ ≈ ' + Math.round(g.late_min) + ' min de retard</span>' : '') + '</div><ol>' +
+        (g.late_min > 0 ? ' · <span style="color:var(--bad)">⚠ ≈ ' + Math.round(g.late_min) + ' min de retard</span>' : '') +
+        (fo[i] ? '<div style="margin-top:4px;font-weight:700">👉 ' + esc(fo[i].d) + (fo[i].u ? ' · 🛵 libre ≈ ' + hm(fo[i].u) : ' · ✅ libre maintenant') + '</div>' : '') + '</div><ol>' +
         g.order.map(function (id) {
           var o = orderById(id); if (!o) return '';
           return '<li><b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') + '<bdi>' + esc(itemsTxt(o)) + '</bdi>' +
@@ -814,10 +982,11 @@
   function takeSug(i) {
     var g = sug.data && sug.data.groups[i]; if (!g) return;
     tb.ticks = g.order.filter(function (id) { var o = orderById(id); return o && o.dstate === 'wait'; });
+    var fo = freeOrder(); if (fo[i] && !tb.driver) tb.driver = fo[i].d;
     renderTrips();
     showPlan({ order: tb.ticks, eta_min: g.eta_min, total_min: g.total_min, return_min: g.return_min, guess: [] });
     $('tripDrivers').scrollIntoView({ block: 'center', behavior: 'smooth' });
-    toast('Choisis le livreur → 🛵 Départ');
+    toast(tb.driver ? tb.driver + ' proposé — vérifie puis 🛵 Départ' : 'Choisis le livreur → 🛵 Départ');
   }
   function tripDriver() { return ($('tripDriverNew').value.trim() || tb.driver).slice(0, 40); }
   /* the API helper turns a 400 into {bad:true}; trip refusals need the reason, so ask raw */
@@ -915,7 +1084,7 @@
   $('retNo').addEventListener('click', function () { answerReturn(false); });
 
   ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }); });
-  function renderAll() { renderForm(); renderList(); renderNight(); renderTrips(); checkCancels(); checkReturns(); renderStale(); }
+  function renderAll() { renderForm(); renderList(); renderNight(); renderTrips(); renderLeads(); checkCancels(); checkReturns(); renderStale(); checkEvents(); }
 
   /* ---- actions ---- */
   function toast(m) { var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 1800); }
@@ -927,9 +1096,9 @@
     var r = calc(draft);
     if (!r.qty) { toast('Ajoute au moins un produit'); return; }
     draft.code = $('fCode').value.trim().toUpperCase().replace(/^#/, ''); draft.note = $('fNote').value.trim();
-    draft.phone = $('fPhone').value.trim(); draft.loc = $('fLoc').value.trim();
+    draft.phone = $('fPhone').value.trim(); draft.loc = $('fLoc').value.trim(); draft.name = $('fName').value.trim().slice(0, 40);
     var clean = {}; Object.keys(draft.items).forEach(function (k) { if (n(draft.items[k]) > 0) clean[k] = n(draft.items[k]); });
-    var rec = { id: draft.id || rid(), t: draft.t || hhmm(), code: draft.code, phone: draft.phone, note: draft.note, items: clean,
+    var rec = { id: draft.id || rid(), t: draft.t || hhmm(), code: draft.code, phone: draft.phone, name: draft.name, note: draft.note, items: clean,
                 mode: draft.mode, driver: draft.mode === 'pickup' ? '' : draft.driver, status: draft.status, loc: draft.loc };
     rec.cash = calc(rec).cash;   /* the amount Meta receives with the Purchase */
     var i = S.night.orders.findIndex(function (o) { return o.id === rec.id; });
@@ -1041,6 +1210,9 @@
       tripPost('/trip/' + encodeURIComponent(d.tclose) + '/close', {}).then(function () { toast('Tournée fermée ✓'); sync(); }, function () {});
       return;
     }
+    if (d.lconf) { confirmLead(d.lconf); return; }
+    if (d.lst) { var ls2 = d.lst.split('|'); if (ls2[1] === 'lost' && !confirm('#' + ls2[0] + ' : pas reçu / annulé ?')) return; setLead(ls2[0], ls2[1]); return; }
+    if (d.ledit) { editOrder(d.ledit); return; }
     if (d.edit) { editOrder(d.edit); return; }
     if (d.del) { deleteOrder(d.del); return; }
     if (d.deldriver !== undefined) {
@@ -1063,6 +1235,11 @@
     else prompt('Copie ce lien:', url);
   });
   $('btnSave').addEventListener('click', saveOrder);
+  $('btnNotif').addEventListener('click', function () {
+    if (!window.Notification) return;
+    Notification.requestPermission().then(function () { notifState(); if (Notification.permission === 'granted') toast('Notifications activées ✓'); });
+  });
+  $('btnAskNum').addEventListener('click', function () { copy(MSG_ASKNUM); });
   $('btnTrip').addEventListener('click', function () { tb.open = !tb.open; $('tripShare').hidden = true; renderTrips(); });
   $('btnPreview').addEventListener('click', previewTrip);
   $('btnSug').addEventListener('click', function () { loadSug(true); });
@@ -1117,7 +1294,7 @@
     o[parts[parts.length - 1]] = n(e.target.value); queue({ t: 'meta' }); renderAll(); toast('Réglage enregistré');
   });
 
-  load(); newDraft(); renderAll(); setNet(); sync();
+  load(); newDraft(); renderAll(); setNet(); sync(); notifState();
   setInterval(function () { if (!document.hidden) sync(); }, 8000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
   window.addEventListener('online', sync);

@@ -58,7 +58,10 @@
   'use strict';
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   /* tests only: on 127.0.0.1/localhost the API root can be pointed at a local server */
-  var ROOT = (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root')) ||
+  /* served by the server itself at …/d (12-08): talk to the address the page came from — a phone
+     that cannot reach one of the server's names uses the other */
+  var ROOT = /\/d$/.test(location.pathname) ? location.origin + location.pathname.replace(/\/d$/, '') :
+    (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root')) ||
     'https://suivipatient.duckdns.org/barachid';
   var m = location.search.match(/[?&]t=([^&#]+)/), TOKEN = m ? decodeURIComponent(m[1]) : '';
   var QKEY = 'brd-trip-outbox-' + TOKEN, SEENKEY = 'brd-trip-seen-' + TOKEN;
@@ -119,13 +122,15 @@
         (s.from_return ? '<span class="badge ret">🔁 جديد — من المرجوع</span>' : '') +
         (d === 'done' ? '<span class="badge done">✅ تسلّمات</span>' : d === 'cancel' ? '<span class="badge cancel">❌ تلغات</span>' : '') +
         '<span class="cash">💰 خلّص: ' + esc(s.cash) + ' درهم</span></div>' +
+        (s.name ? '<div class="meta">👤 ' + esc(s.name) + '</div>' : '') +
         '<div class="lines">' + lines + '</div>' +
         (s.note ? '<div class="meta">📝 ' + esc(s.note) + '</div>' : '') +
         (s.geo ? '' : '<div class="nogeo">📍 ما كايناش — عيّط للكليان' + (s.loc ? ' · ' + esc(s.loc) : '') + '</div>') +
         (s.eta_min != null && d !== 'done' && d !== 'cancel' ? '<div class="meta">⏱️ ≈ ' + Math.round(s.eta_min) + ' دقيقة من الخروج</div>' : '') +
         '<div class="acts">' +
         (s.geo ? '<a class="map" href="' + esc(s.maps_url) + '" target="_blank" rel="noopener">📍 الخريطة</a>' : '') +
-        (s.phone ? '<a href="tel:' + esc(s.phone) + '">📞 عيّط</a>' : '') +
+        (s.phone ? '<a href="tel:' + esc(s.phone) + '">📞 عيّط</a>' :
+          '<a href="tel:+' + esc(V.help_phone || '212677710579') + '">📵 بلا نمرة — عيّط للكروسة</a>') +
         (waNum(s.phone) ? '<a class="wa" href="https://wa.me/' + waNum(s.phone) + '" target="_blank" rel="noopener">💬 واتساب</a>' : '') +
         '<button type="button" class="ok" data-done="' + esc(s.id) + '">✅ تسلّمات</button>' +
         '<button type="button" class="no" data-cancel="' + esc(s.id) + '">❌ تلغات</button></div></div>';
