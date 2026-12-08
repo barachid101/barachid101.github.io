@@ -750,7 +750,7 @@
     if (o.mode === 'pickup' || o.status === 'miss' || o.dstate === 'done' || o.dstate === 'cancel') return null;
     var m = [];
     if (!o.geo && !o.loc) m.push('📍');
-    if (!waNum(o.phone)) m.push(o.name ? '📞' : '📞/👤');
+    if (!waNum(o.phone) && !o.name) m.push('📞/👤');   /* a name without a number = contact sent on WhatsApp (Saif 12-08) */
     return m;
   }
   function completeTag(o) {
