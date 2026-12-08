@@ -815,13 +815,19 @@
   /* every action → a banner + sound + vibration on the page; a phone notification when the caisse is
      in the background (needs «🔔 Activer»). The first server answer is the baseline: no flood. */
   var EV = { init: false, leads: {}, dstate: {}, trips: {} }, swReg = null, baseTitle = document.title, flashT = null;
-  function notify(title, body, tab) {
+  function notify(title, body, tab, action) {
     var box = document.createElement('div');
     box.className = 'notif'; box.innerHTML = esc(title) + (body ? '<small>' + esc(body) + '</small>' : '');
+    if (action) {
+      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'btn small'; ab.textContent = action.label;
+      ab.style.cssText = 'margin-top:8px;width:100%;background:var(--amber);color:#fff;border:0;min-height:44px;font-weight:800';
+      ab.addEventListener('click', function (e) { e.stopPropagation(); action.fn(); box.remove(); });
+      box.appendChild(ab);
+    }
     box.addEventListener('click', function () { if (tab) { var b = document.querySelector('[data-tab="' + tab + '"]'); if (b) b.click(); } box.remove(); });
     $('notifs').appendChild(box);
-    while ($('notifs').children.length > 4) $('notifs').firstChild.remove();
-    setTimeout(function () { box.remove(); }, tab === 'dem' ? 25000 : 10000);
+    while ($('notifs').children.length > 3) $('notifs').firstChild.remove();
+    setTimeout(function () { box.remove(); }, action ? 30000 : tab === 'dem' ? 15000 : 6000);
     beep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     if (document.hidden) {
       if (swReg && window.Notification && Notification.permission === 'granted')
@@ -844,7 +850,7 @@
       var p = EV.dstate[o.id];
       if (!first && p && p !== o.dstate) {
         var t = trips().find(function (x) { return x.id === o.trip; }), who = t ? t.driver : 'Le livreur';
-        if (o.dstate === 'done') notify('✅ ' + who + ' a livré', (o.name ? o.name + ' · ' : '') + (o.code ? '#' + o.code + ' · ' : '') + itemsTxt(o));
+        if (o.dstate === 'done' || o.dstate === 'cancel') driverNews(o, t, who);
         if (o.dstate === 'trip' && p === 'wait') notify('🛵 Partie avec ' + who, (o.code ? '#' + o.code + ' · ' : '') + itemsTxt(o));
       }
       EV.dstate[o.id] = o.dstate;
@@ -855,6 +861,29 @@
       EV.trips[t.id] = !!t.closed_at;
     });
     EV.init = true;
+  }
+  /* 12-08 (Saif): a driver's ✅ / ❌ tells the caisse where he is → say what he has left, when he is
+     free, and offer the waiting order nearest to that door (one tap adds it to his tournée) */
+  function kmBetween(a, b) {
+    var r = Math.PI / 180, dl = (b.lat - a.lat) * r, dg = (b.lng - a.lng) * r;
+    var h = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dg / 2) * Math.sin(dg / 2);
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  }
+  function driverNews(o, t, who) {
+    var left = t ? S.night.orders.filter(function (x) { return x.trip === t.id && x.dstate === 'trip'; }).length : 0;
+    var waiting = waitingForSug(), body = [];
+    body.push((o.name ? o.name + ' · ' : '') + (o.code ? '#' + o.code + ' · ' : '') + itemsTxt(o) + (o.dstate === 'cancel' && o.cancel_note ? ' — ' + o.cancel_note : ''));
+    body.push(left ? 'Il lui reste ' + left + ' livraison(s)' + (t && t.return_at ? ' · retour ≈ ' + hm(t.return_at) : '') : 'Tournée finie → il rentre' + (t && t.return_at ? ' (≈ ' + hm(t.return_at) + ')' : ''));
+    var near = null;
+    if (o.geo) waiting.forEach(function (w) { if (!w.geo) return; var k = kmBetween(o.geo, w.geo); if (!near || k < near.k) near = { o: w, k: k }; });
+    var canAdd = t && !t.closed_at && !t.expired && left < 5 && near;
+    if (near) body.push('📍 En attente la plus proche de lui : ' + (near.o.code ? '#' + near.o.code + ' ' : '') + itemsTxt(near.o) + ' (' + near.k.toFixed(1) + ' km)');
+    else if (waiting.length) body.push(waiting.length + ' commande(s) en attente');
+    notify((o.dstate === 'done' ? '✅ ' + who + ' a livré' : '↩️ ' + who + ' a annulé'), body.join(' · '), null,
+      canAdd ? { label: '➕ Lui ajouter ' + (near.o.code ? '#' + near.o.code : 'la plus proche'), fn: function () {
+        tripPost('/trip/' + encodeURIComponent(t.id) + '/add', { order_id: near.o.id })
+          .then(function () { toast('Ajoutée à la tournée de ' + who + ' ✓'); sync(); }, function () {});
+      } } : null);
   }
   function notifState() {
     var b = $('btnNotif'); if (!b) return;
