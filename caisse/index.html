@@ -739,7 +739,9 @@
     return u ? new Date(u).toISOString() : null;
   }
   function hm(iso) { var d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  function tripUrl(token) { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'trip.html?t=' + encodeURIComponent(token); }
+  /* 12-08: the driver page is served by the server itself (same address as its data: a Redmi browser
+     refused the github.io → server answers) */
+  function tripUrl(token) { return ROOT + '/d?t=' + encodeURIComponent(token); }
   function itemsTxt(o) { return calc(o).lines.map(function (l) { return l.nm + ' ×' + l.q; }).join(' · '); }
 
   function renderTrips() {

@@ -149,7 +149,7 @@
         resolve({ status: x.status, ok: x.status >= 200 && x.status < 300,
           json: function () { return new Promise(function (ok, ko) { try { ok(JSON.parse(x.responseText)); } catch (e) { ko(e); } }); } });
       };
-      x.onerror = function () { clearTimeout(timer); fail('network'); };
+      x.onerror = function () { clearTimeout(timer); fail('network ' + x.readyState + '/' + x.status); };
       x.ontimeout = function () { clearTimeout(timer); fail('timeout'); };
       x.send(body ? JSON.stringify(body) : null);   /* text/plain: the server reads JSON anyway */
     });
@@ -158,7 +158,7 @@
   function showErr(why) {
     lastErr = why;
     if (!V) $('main').innerHTML = '<p class="gone">📶 ما قدرناش نجيبو الطورنيه (' + esc(why) + ')<br>كنعاودو بوحدنا…<br>' +
-      '<button type="button" id="retry" style="margin-top:12px;font-size:18px;padding:10px 18px">🔄 عاود دابا</button></p>';
+      '<small style="display:block;opacity:.6;font-size:11px;margin-top:8px;direction:ltr">' + esc(location.host + ' · ' + navigator.userAgent.slice(0, 90)) + '</small>' + '<button type="button" id="retry" style="margin-top:12px;font-size:18px;padding:10px 18px">🔄 عاود دابا</button></p>';
     else $('net').textContent = '📶 الكونيكسيون ضعيفة — كنعاودو…';
   }
   window.onerror = function (msg) { try { $('net').textContent = '⚠️ ' + String(msg).slice(0, 120); } catch (e) {} };
