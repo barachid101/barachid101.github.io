@@ -103,7 +103,7 @@
     var back = Math.round((V.plan && V.plan.return_min) || 0);
     $('sub').textContent = 'الوقت كامل ≈ ' + Math.round((V.plan && V.plan.total_min) || 0) + ' دقيقة (فيها ' + back +
       ' د ديال الرجوع للكروسة) · ترجع للكروسة ≈ ' + hm(V.return_at);
-    $('net').textContent = Q.length ? '⏳ ' + Q.length + ' ما تصيفطاتش باقي — غادي تمشي بوحدها' : '';
+    $('net').textContent = lastErr ? '📶 الكونيكسيون ضعيفة — كنعاودو…' : Q.length ? '⏳ ' + Q.length + ' ما تصيفطاتش باقي — غادي تمشي بوحدها' : '';
     var open = V.stops.filter(function (s) { var d = local(s); return d !== 'done' && d !== 'cancel'; });
     var geo = open.filter(function (s) { return s.geo; });
     var h = '';
@@ -133,10 +133,35 @@
     $('main').innerHTML = h;
   }
 
+  /* 12-08 (a Redmi stayed on «⏳»): plain XHR with a 12 s timeout — a request that hangs on a weak
+     mobile network can never freeze the page again; no custom header = no CORS preflight (one less
+     request that a data-saver proxy can break); works on old Android browsers without fetch. */
+  var TIMEOUT_MS = 12000;
   function api(method, path, body) {
-    return fetch(ROOT + '/trip/' + encodeURIComponent(TOKEN) + path, { method: method, cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest(), done = false;
+      var url = ROOT + '/trip/' + encodeURIComponent(TOKEN) + path + (method === 'GET' ? '?_=' + Date.now() : '');
+      function fail(why) { if (done) return; done = true; try { x.abort(); } catch (e) {} reject(new Error(why)); }
+      var timer = setTimeout(function () { fail('timeout'); }, TIMEOUT_MS);
+      x.open(method, url, true);
+      x.onload = function () {
+        if (done) return; done = true; clearTimeout(timer);
+        resolve({ status: x.status, ok: x.status >= 200 && x.status < 300,
+          json: function () { return new Promise(function (ok, ko) { try { ok(JSON.parse(x.responseText)); } catch (e) { ko(e); } }); } });
+      };
+      x.onerror = function () { clearTimeout(timer); fail('network'); };
+      x.ontimeout = function () { clearTimeout(timer); fail('timeout'); };
+      x.send(body ? JSON.stringify(body) : null);   /* text/plain: the server reads JSON anyway */
+    });
   }
+  var lastErr = '', okOnce = false;
+  function showErr(why) {
+    lastErr = why;
+    if (!V) $('main').innerHTML = '<p class="gone">📶 ما قدرناش نجيبو الطورنيه (' + esc(why) + ')<br>كنعاودو بوحدنا…<br>' +
+      '<button type="button" id="retry" style="margin-top:12px;font-size:18px;padding:10px 18px">🔄 عاود دابا</button></p>';
+    else $('net').textContent = '📶 الكونيكسيون ضعيفة — كنعاودو…';
+  }
+  window.onerror = function (msg) { try { $('net').textContent = '⚠️ ' + String(msg).slice(0, 120); } catch (e) {} };
   function flush() {
     if (!Q.length) return Promise.resolve();
     var x = Q[0];
@@ -151,19 +176,20 @@
     busy = true;
     flush().catch(function () {}).then(function () { return api('GET', ''); }).then(function (r) {
       if (r.status === 404) { gone = true; render(); return; }
-      if (!r.ok) throw new Error('server');
+      if (!r.ok) throw new Error('server ' + r.status);
       return r.json().then(function (v) {
         var seen = []; try { seen = JSON.parse(ls(SEENKEY) || 'null'); } catch (e) { seen = null; }
         var ids = v.stops.map(function (s) { return s.id; });
         if (seen && v.stops.some(function (s) { return s.from_return && seen.indexOf(s.id) < 0; })) beep();
         ls(SEENKEY, JSON.stringify(ids));
-        V = v; render();
+        V = v; okOnce = true; lastErr = ''; render();
       });
-    }).catch(function () { render(); }).then(function () { busy = false; });
+    }).catch(function (e) { render(); showErr((e && e.message) || 'error'); }).then(function () { busy = false; });
   }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'retry') { $('main').innerHTML = '<p class="gone">⏳ ...</p>'; sync(); return; }
     if (b.dataset.done) { Q.push({ what: 'done', id: b.dataset.done }); }
     else if (b.dataset.cancel) {
       if (!confirm('متأكد؟ الكليان لغا؟')) return;
