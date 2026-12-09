@@ -136,6 +136,8 @@
   .sug.first { border: 2px solid var(--red); }
   .sug ol { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
   .sug .btn { width: 100%; }
+  .tag.far { background: #fde7c4; border: 1px solid var(--amber); }
+  .sug.hold { border: 2px dashed var(--amber); background: #fff8ea; }
   a.addret.wa { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: #e7f7ec; border-color: #25D366; color: #128C7E; font-size: 18px; }
   a.addret.cl { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; }
   a.addret.cl.sent { opacity: .55; }
@@ -453,6 +455,7 @@
       renderAll();
     }
     checkEvents();
+    if (S.night.drivers && S.night.drivers.length) loadSug(false);   /* far tags + held orders stay fresh */
   }
   /* first sync of this phone: keep what it logged before sharing existed */
   function join(st) {
@@ -643,6 +646,7 @@
         (age != null ? '<span class="age" title="' + (o.t0src === 'site' ? 'depuis le site' : 'depuis la saisie') + '">' + age + ' min</span> ' : '') +
         (st ? '<span class="tag ' + st[0] + '">' + st[1] + '</span>' : '') +
         (o.dstate && o.mode !== 'pickup' && !o.geo ? '<span class="tag nogeo">📍?</span>' : '') +
+        (o.dstate === 'wait' && farOf(o.id) ? '<span class="tag far">' + (isHeld(o.id) ? '⏸ ' : '') + '🏝 loin' + '</span>' : '') +
         '<span class="tag">' + esc(o.driver || '—') + '</span>' + (o.status === 'miss' ? '<span class="tag miss">ratée</span>' : '') +
         (o._meta ? '<span class="tag meta">✓ Meta</span>' : (o.status !== 'miss' && !o.code && !o.phone ? '<span class="tag nometa">sans code</span>' : '')) +
         '<div class="muted">' + items + (o.note ? ' — ' + esc(o.note) : '') + '</div></button>' +
@@ -799,6 +803,7 @@
         '<span>' + (LEAD_ST[l.state] || l.state) + (l.state === 'noanswer' && l.tries > 1 ? ' ×' + l.tries : '') + '</span></div>' +
         '<div>' + (LEAD_KIND[l.kind] || esc(l.kind)) + ' · ' + (it ? '<bdi>' + esc(it) + '</bdi>' : '<i>contact seul — le panier est dans WhatsApp</i>') +
         (l.total ? ' · <b>' + dh(l.total) + '</b>' : '') + '</div>' +
+        (l.maps || l.address ? '<div class="muted">' + (l.maps ? '📍 position du site ✓' : '') + (l.address ? (l.maps ? ' · ' : '') + '🏠 <bdi>' + esc(l.address) + '</bdi>' : '') + '</div>' : '') +
         '<div class="muted">' + (l.camp ? '📣 ' + esc(l.camp) : l.src === 'bio' ? '📱 bio Instagram' : l.src === 'ad' ? '📣 pub' : '🔗 direct') +
         (open && miss.length ? ' · manque : ' + miss.join(', ') : '') + (l.unknown && l.unknown.length ? ' · ⚠ article inconnu' : '') +
         (late ? ' · <b class="late">' + (l.state === 'new' ? 'à traiter !' : 'relancer !') + '</b>' : '') + '</div>' +
@@ -815,7 +820,8 @@
   function confirmLead(code) {
     var l = leads().find(function (x) { return x.code === code; }); if (!l) return;
     newDraft();
-    draft.items = JSON.parse(JSON.stringify(l.items || {})); draft.code = l.code; draft.loc = l.maps || '';
+    draft.items = JSON.parse(JSON.stringify(l.items || {})); draft.code = l.code; draft.loc = l.maps || l.address || '';
+    if (l.maps && l.address) draft.note = l.address;
     if (waNum(l.phone)) draft.phone = '0' + waNum(l.phone).slice(3);
     document.querySelector('[data-tab="cmd"]').click(); renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' });
     toast(Object.keys(draft.items).length ? 'Remplie ✓ — ajoute nom / numéro puis Enregistrer' : 'Ajoute les produits du message WhatsApp');
@@ -991,8 +997,17 @@
       return xfetch('/trip/suggest', { method: 'POST', cache: 'no-store',
         headers: { 'Authorization': 'Bearer ' + CKEY, 'Content-Type': 'application/json' }, body: '{}' });
     }).then(function (r) { if (!r.ok) throw null; return r.json(); })
-      .then(function (j) { sug.data = j; sug.key = key; sug.at = Date.now(); sug.err = false; },
-            function () { sug.err = true; })
+      .then(function (j) {
+        var was = sug.data ? (sug.data.hold || []).map(function (h) { return h.id; }) : null;
+        var farWas = sug.data ? JSON.stringify(sug.data.far || {}) + JSON.stringify(sug.data.hold || []) : '';
+        sug.data = j; sug.key = key; sug.at = Date.now(); sug.err = false;
+        /* a held far order now has a neighbour → it is in a suggested trip */
+        if (was) was.forEach(function (id) {
+          var o = orderById(id);
+          if (o && o.dstate === 'wait' && !isHeld(id)) notify('🏝 ' + (o.code ? '#' + o.code : o.t) + ' a une commande proche', 'Elle est dans une tournée proposée', 'cmd');
+        });
+        if (JSON.stringify(j.far || {}) + JSON.stringify(j.hold || []) !== farWas) renderList();
+      }, function () { sug.err = true; })
       .then(function () { sug.busy = false; renderSug(); });
   }
   /* drivers, freest first (12-08): tournée 1 → the one free now (or back soonest), tournée 2 → next */
@@ -1000,6 +1015,11 @@
     return S.night.drivers.map(function (d, i) { var u = busyUntil(d); return { d: d, u: u, at: u ? new Date(u).getTime() : 0, i: i }; })
       .sort(function (a, b) { return a.at - b.at || a.i - b.i; });
   }
+  /* far orders (Saif 12-09): > far_km by road or Boukhalef. One with no other waiting order within
+     near_km is held — never suggested; cancel it if nobody comes near. */
+  function farOf(id) { return sug.data && sug.data.far ? sug.data.far[id] : null; }
+  function isHeld(id) { return !!(sug.data && (sug.data.hold || []).some(function (h) { return h.id === id; })); }
+  function farTxt(f) { return (f.zone ? esc(f.zone) + ' · ' : '') + Math.round(f.km) + ' km'; }
   function renderSug() {
     var el = $('tripSug'); if (!el) return;
     var fo = freeOrder();
@@ -1016,9 +1036,18 @@
         g.order.map(function (id) {
           var o = orderById(id); if (!o) return '';
           return '<li><b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') + '<bdi>' + esc(itemsTxt(o)) + '</bdi>' +
-            (o.note ? ' — ' + esc(o.note) : '') + (g.eta_min[id] != null ? ' · ≈ ' + Math.round(g.eta_min[id]) + ' min' : '') + '</li>';
+            (o.note ? ' — ' + esc(o.note) : '') + (g.eta_min[id] != null ? ' · ≈ ' + Math.round(g.eta_min[id]) + ' min' : '') +
+            (farOf(id) ? ' <span class="tag far">🏝 loin · ' + farTxt(farOf(id)) + '</span>' : '') + '</li>';
         }).join('') + '</ol><button type="button" class="btn red" data-sug="' + i + '">✅ Prendre cette tournée</button></div>';
     });
+    var hold = (sug.data.hold || []).filter(function (x) { return orderById(x.id); });
+    if (hold.length) h += '<div class="sug hold"><b>⏸ En attente — loin et seul (' + hold.length + ')</b>' +
+      '<div class="muted">Aucune autre commande à moins de 2,5 km : pas de tournée proposée. Attends une commande proche — sinon annule.</div><ol>' +
+      hold.map(function (x) {
+        var o = orderById(x.id);
+        return '<li><b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') + (o.name ? '👤 ' + esc(o.name) + ' ' : '') +
+          '<bdi>' + esc(itemsTxt(o)) + '</bdi> · 🏝 ' + farTxt(x) + ' · attend depuis ' + x.age_min + ' min</li>';
+      }).join('') + '</ol></div>';
     var ng = (sug.data.nogeo || []).map(orderById).filter(Boolean);
     if (ng.length) h += '<p class="muted">📍 Sans position (à cocher à la main) : ' + ng.map(function (o) {
       return '<b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) : '<bdi>' + esc(itemsTxt(o)) + '</bdi>');

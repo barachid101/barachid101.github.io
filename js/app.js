@@ -1309,6 +1309,11 @@
       code: code,
       total: total + fee,
       hasGps: !!(state.geo && state.geo.ok),
+      /* 12-09: the pin + typed address ride along so the caisse fills the position on ✅ Confirmer
+         (orders reach the phone app, not the bot — the server never saw the message's link) */
+      lat: state.geo && state.geo.ok ? state.geo.lat : undefined,
+      lng: state.geo && state.geo.ok ? state.geo.lng : undefined,
+      addr: (function (a) { return [a.res, a.apt, a.rue].filter(Boolean).join(' · ').slice(0, 120); })(readAddr()),
       items: lines.map(function (l) { return { id: l.id, size: l.size, qty: l.qty }; })
     }));
     clarityEvent('send');
