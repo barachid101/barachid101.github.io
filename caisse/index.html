@@ -373,6 +373,20 @@
   /* tests only: on 127.0.0.1/localhost the API root can be pointed at a local server */
   var ROOT = (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root')) ||
     'https://suivipatient.duckdns.org/barachid';
+  /* always online (12-09): the server has two addresses; a phone that cannot reach one (Saif's, 19:25,
+     like the Redmi on 12-08) switches to the other by itself and remembers the one that works */
+  var LOCAL_API = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && ls('brd-api-root');
+  var ROOTS = LOCAL_API ? [LOCAL_API] : ['https://suivipatient.duckdns.org/barachid', 'https://barachid.2-28-6-202.sslip.io/barachid'];
+  var ri = Math.min(+(ls('brd-root-i') || 0) || 0, ROOTS.length - 1);
+  ROOT = ROOTS[ri];
+  function xfetch(path, opts) {
+    var tryAt = function (k) { return fetch(ROOTS[k] + '/caisse' + path, opts); };
+    return tryAt(ri).catch(function (e) {
+      if (ROOTS.length < 2) throw e;
+      var other = (ri + 1) % ROOTS.length;
+      return tryAt(other).then(function (r) { ri = other; ROOT = ROOTS[ri]; ls('brd-root-i', String(ri)); return r; });
+    });
+  }
   var API = ROOT + '/caisse';
   var CKEY = (function () {
     var m = location.search.match(/[?&]k=([^&#]+)/);
@@ -382,7 +396,7 @@
     return kept;
   })();
   function api(method, path, body) {
-    return fetch(API + path, { method: method, cache: 'no-store',
+    return xfetch(path, { method: method, cache: 'no-store',
       headers: { 'Authorization': 'Bearer ' + CKEY, 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) {
@@ -974,7 +988,7 @@
     if (sug.busy || (!force && key === sug.key && Date.now() - sug.at < 60000)) return;
     sug.busy = true;
     flush().then(function () {
-      return fetch(API + '/trip/suggest', { method: 'POST', cache: 'no-store',
+      return xfetch('/trip/suggest', { method: 'POST', cache: 'no-store',
         headers: { 'Authorization': 'Bearer ' + CKEY, 'Content-Type': 'application/json' }, body: '{}' });
     }).then(function (r) { if (!r.ok) throw null; return r.json(); })
       .then(function (j) { sug.data = j; sug.key = key; sug.at = Date.now(); sug.err = false; },
@@ -1024,7 +1038,7 @@
   /* the API helper turns a 400 into {bad:true}; trip refusals need the reason, so ask raw */
   function tripPost(path, body) {
     return flush().then(function () {
-      return fetch(API + path, { method: 'POST', cache: 'no-store',
+      return xfetch(path, { method: 'POST', cache: 'no-store',
         headers: { 'Authorization': 'Bearer ' + CKEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     }).then(function (r) {
       return r.json().then(function (j) { if (!r.ok) { toast(TRIP_ERR[j.error] || 'Refusé'); throw null; } return j; });
