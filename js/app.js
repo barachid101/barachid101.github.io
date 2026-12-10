@@ -38,7 +38,7 @@
   var STORE_KEY = 'br-cart-v4';  /* v4 2026-08-24: وسط→زوجي rename, batata 10→6,
                                     fardi added — a v3 cart would silently restore
                                     stale labels/prices, so it must not restore. */
-  var OPEN_HOUR = 20;    /* 20:00 inclusive (permanent hours since 2026-08-09) */
+  var OPEN_HOUR = 19;    /* 19:00 inclusive (Saif 2026-12-10: delivery + ads from 19:00; was 20 since 08-09) */
   var CLOSE_HOUR = 1;    /* closes 01:00 the next day (exclusive) — Saif closes at 1 (10-20;
                             was 04:00 since the 08-11 pivot). Matches the
                             landing pill. */
