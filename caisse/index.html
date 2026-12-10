@@ -136,6 +136,7 @@
   .sug.first { border: 2px solid var(--red); }
   .sug ol { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
   .sug .btn { width: 100%; }
+  .sug li .btn.small { width: auto; margin: 4px 0 2px; }
   .tag.far { background: #fde7c4; border: 1px solid var(--amber); }
   .sug.hold { border: 2px dashed var(--amber); background: #fff8ea; }
   a.addret.wa { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: #e7f7ec; border-color: #25D366; color: #128C7E; font-size: 18px; }
@@ -646,7 +647,7 @@
         (age != null ? '<span class="age" title="' + (o.t0src === 'site' ? 'depuis le site' : 'depuis la saisie') + '">' + age + ' min</span> ' : '') +
         (st ? '<span class="tag ' + st[0] + '">' + st[1] + '</span>' : '') +
         (o.dstate && o.mode !== 'pickup' && !o.geo ? '<span class="tag nogeo">📍?</span>' : '') +
-        (o.dstate === 'wait' && farOf(o.id) ? '<span class="tag far">' + (isHeld(o.id) ? '⏸ ' : '') + '🏝 loin' + '</span>' : '') +
+        (o.dstate === 'wait' && farOf(o.id) ? '<span class="tag far">' + (isHeld(o.id) ? '⏸ ' : '') + '🏝 loin' + (o.farok ? ' · inclus' : '') + '</span>' : '') +
         '<span class="tag">' + esc(o.driver || '—') + '</span>' + (o.status === 'miss' ? '<span class="tag miss">ratée</span>' : '') +
         (o._meta ? '<span class="tag meta">✓ Meta</span>' : (o.status !== 'miss' && !o.code && !o.phone ? '<span class="tag nometa">sans code</span>' : '')) +
         '<div class="muted">' + items + (o.note ? ' — ' + esc(o.note) : '') + '</div></button>' +
@@ -990,7 +991,7 @@
     return S.night.orders.filter(function (o) { return o.dstate === 'wait' && o.mode !== 'pickup' && o.status !== 'miss'; });
   }
   function loadSug(force) {
-    var key = waitingForSug().map(function (o) { return o.id + (o.geo ? '+' : '-'); }).sort().join(',');
+    var key = waitingForSug().map(function (o) { return o.id + (o.geo ? '+' : '-') + (o.farok ? '!' : ''); }).sort().join(',');
     if (sug.busy || (!force && key === sug.key && Date.now() - sug.at < 60000)) return;
     sug.busy = true;
     flush().then(function () {
@@ -1037,22 +1038,32 @@
           var o = orderById(id); if (!o) return '';
           return '<li><b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') + '<bdi>' + esc(itemsTxt(o)) + '</bdi>' +
             (o.note ? ' — ' + esc(o.note) : '') + (g.eta_min[id] != null ? ' · ≈ ' + Math.round(g.eta_min[id]) + ' min' : '') +
-            (farOf(id) ? ' <span class="tag far">🏝 loin · ' + farTxt(farOf(id)) + '</span>' : '') + '</li>';
+            (farOf(id) ? ' <span class="tag far">🏝 loin · ' + farTxt(farOf(id)) + (farOf(id).ok ? ' · inclus' : '') + '</span>' : '') +
+            (farOf(id) && farOf(id).ok ? ' <button type="button" class="btn ghost small" data-farun="' + esc(id) + '">↩ Remettre en attente</button>' : '') + '</li>';
         }).join('') + '</ol><button type="button" class="btn red" data-sug="' + i + '">✅ Prendre cette tournée</button></div>';
     });
     var hold = (sug.data.hold || []).filter(function (x) { return orderById(x.id); });
     if (hold.length) h += '<div class="sug hold"><b>⏸ En attente — loin et seul (' + hold.length + ')</b>' +
-      '<div class="muted">Aucune autre commande à moins de 2,5 km : pas de tournée proposée. Attends une commande proche — sinon annule.</div><ol>' +
+      '<div class="muted">Aucune autre commande à moins de 2,5 km : pas de tournée proposée. Attends une commande proche — sinon annule, ou ➕ inclus-la quand même.</div><ol>' +
       hold.map(function (x) {
         var o = orderById(x.id);
         return '<li><b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) + ' ' : '') + (o.name ? '👤 ' + esc(o.name) + ' ' : '') +
-          '<bdi>' + esc(itemsTxt(o)) + '</bdi> · 🏝 ' + farTxt(x) + ' · attend depuis ' + x.age_min + ' min</li>';
+          '<bdi>' + esc(itemsTxt(o)) + '</bdi> · 🏝 ' + farTxt(x) + ' · attend depuis ' + x.age_min + ' min' +
+          '<br><button type="button" class="btn small" data-farok="' + esc(x.id) + '">➕ Inclure quand même dans une tournée</button></li>';
       }).join('') + '</ol></div>';
     var ng = (sug.data.nogeo || []).map(orderById).filter(Boolean);
     if (ng.length) h += '<p class="muted">📍 Sans position (à cocher à la main) : ' + ng.map(function (o) {
       return '<b>' + esc(o.t) + '</b> ' + (o.code ? '#' + esc(o.code) : '<bdi>' + esc(itemsTxt(o)) + '</bdi>');
     }).join(' · ') + '</p>';
     el.innerHTML = h;
+  }
+  /* 12-10: Saif's call — a far order rides in the suggested trips even with no neighbour */
+  function setFarok(id, on) {
+    var o = orderById(id); if (!o) return;
+    if (on) o.farok = true; else delete o.farok;
+    queue({ t: 'order', night: S.night.id, order: o });
+    toast(on ? '🏝 Incluse dans les tournées proposées' : '⏸ Remise en attente');
+    renderList(); loadSug(true);
   }
   function takeSug(i) {
     var g = sug.data && sug.data.groups[i]; if (!g) return;
@@ -1177,7 +1188,8 @@
                 mode: draft.mode, driver: draft.mode === 'pickup' ? '' : draft.driver, status: draft.status, loc: draft.loc };
     rec.cash = calc(rec).cash;   /* the amount Meta receives with the Purchase */
     var i = S.night.orders.findIndex(function (o) { return o.id === rec.id; });
-    if (i >= 0) SERVER_FIELDS.forEach(function (f) { if (f in S.night.orders[i]) rec[f] = S.night.orders[i][f]; });   /* shown until the server answers */
+    if (i >= 0) SERVER_FIELDS.forEach(function (f) { if (f in S.night.orders[i]) rec[f] = S.night.orders[i][f]; });
+    if (i >= 0 && S.night.orders[i].farok) rec.farok = true;   /* editing keeps Saif's «inclure» */   /* shown until the server answers */
     if (i >= 0) S.night.orders[i] = rec; else S.night.orders.push(rec);
     queue({ t: 'order', night: S.night.id, order: rec }); toast(i >= 0 ? 'Commande mise à jour' : 'Commande enregistrée ✓');
     newDraft(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1261,6 +1273,7 @@
       renderTrips(); return;
     }
     if (d.sug !== undefined) { takeSug(+d.sug); return; }
+    if (d.farok || d.farun) { setFarok(d.farok || d.farun, !!d.farok); return; }
     if (d.tdriver !== undefined) {
       var bu = busyUntil(d.tdriver);
       if (bu && !confirm(d.tdriver + ' est encore dehors (libre ≈ ' + hm(bu) + '). Le choisir quand même ?')) return;
