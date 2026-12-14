@@ -604,16 +604,19 @@ fbq('track', 'PageView');
   .rider-steam i:nth-child(3) { right: -6px; animation-delay: .66s; }
   @keyframes rpuff { 0% { transform: translateY(0) scale(.6); opacity: .9; } 100% { transform: translateY(-16px) scale(1.4); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #rider { display: none; } }
-  /* bastila page (2026-12-14): photo slot until the real shoot lands (design assets/bastila/) */
-  .ph-soon { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 2 / 1;
-    background: #2a1f18; color: #f2e8d5; font-size: 30px; font-weight: 800; letter-spacing: .5px; }
-  .ph-soon small { display: block; font-size: 13px; font-weight: 500; opacity: .75; margin-top: 4px; }
+  /* bastila page (2026-12-14): one photo per size — tapping a size row shows that size */
+  .ophoto .szbadge { position: absolute; bottom: 8px; right: 8px; z-index: 1; padding: 2px 10px; border-radius: 999px;
+    background: rgba(26,21,18,.78); color: var(--cream); font-size: 13px; font-weight: 800; line-height: 1.7; }
+  .ophoto img { transition: opacity .18s; }
+  .ophoto img.is-swapping { opacity: .35; }
+  .orow { cursor: pointer; transition: box-shadow .15s; }
+  .orow.is-shown { box-shadow: inset 0 0 0 2px var(--amber); }
   .order-eta { text-align: center; font-weight: 700; margin: -4px 0 12px; }
 </style>
 </head>
 <body>
 <!-- bastila (2026-12-14): one order = one concept — this page's cart, code («BS…») and caisse are
-     bastila's own. Not linked from anywhere until the real photos replace the .ph-soon slots. -->
+     bastila's own. Photos: one per size (design assets/menu-bastila-1214/). -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-delivery" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H14l2.6-10.5"/><path d="M15 7.5h3"/><path d="M3.5 18v-3a3 3 0 0 1 3-3h4.5l3 6"/><rect x="4" y="4" width="7" height="5" rx="1"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
@@ -650,8 +653,9 @@ fbq('track', 'PageView');
     <p class="order-sub">اختار الحجم، زيدو للسلة، وصيفط الطلب فالواتساب.</p>
     <p class="order-eta">توصل ما بين 30 و 55 دقيقة</p>
 
-    <div class="ocard">
-      <span class="ophoto"><span class="ph-soon" role="img" aria-label="بسطيلة الحوت">🐟 بسطيلة الحوت<small>الصور جاية</small></span>
+    <div class="ocard" data-photos="../img/bastila-hout-2.jpg,../img/bastila-hout-4.jpg,../img/bastila-hout-6.jpg">
+      <span class="ophoto"><img src="../img/bastila-hout-4.jpg" alt="بسطيلة الحوت — 4 أشخاص" loading="lazy" width="1080" height="540">
+        <span class="szbadge">4 أشخاص</span>
         <span class="incart-tag"><svg class="ic"><use href="#i-check"/></svg>فالسلة</span></span>
       <span class="obody"><span class="oname">بسطيلة الحوت</span>
         <span class="osub">حوت · كروفيت · كلامار · شعرية · جبن</span></span>
@@ -664,8 +668,9 @@ fbq('track', 'PageView');
           <div class="qty"><button type="button" class="qbtn" data-dec="bastila_hout" data-dec-si="2" aria-label="نقص بسطيلة الحوت 6 أشخاص"><svg class="ic"><use href="#i-minus"/></svg></button><span class="qn" aria-live="polite">0</span><button type="button" class="obtn" data-add="bastila_hout" data-add-si="2" aria-label="زيد بسطيلة الحوت 6 أشخاص للسلة — 400 درهم"><span class="add-lbl">زيد</span><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
       </div>
     </div>
-    <div class="ocard">
-      <span class="ophoto"><span class="ph-soon" role="img" aria-label="بسطيلة الدجاج">🍗 بسطيلة الدجاج<small>الصور جاية</small></span>
+    <div class="ocard" data-photos="../img/bastila-djaj-2.jpg,../img/bastila-djaj-4.jpg,../img/bastila-djaj-6.jpg">
+      <span class="ophoto"><img src="../img/bastila-djaj-4.jpg" alt="بسطيلة الدجاج — 4 أشخاص" loading="lazy" width="1080" height="540">
+        <span class="szbadge">4 أشخاص</span>
         <span class="incart-tag"><svg class="ic"><use href="#i-check"/></svg>فالسلة</span></span>
       <span class="obody"><span class="oname">بسطيلة الدجاج</span>
         <span class="osub">دجاج · لوز · بيض · قرفة</span></span>
@@ -828,6 +833,22 @@ window.BR_CONCEPT = {
       }, { rootMargin: '0px 0px -140px 0px' }).observe(orderSec);
     }
   } catch (e) { /* the button simply stays */ }
+  /* one photo per size: a tap anywhere on a size row (its buttons too) shows that size */
+  var SZ = ['شخصين', '4 أشخاص', '6 أشخاص'];
+  document.querySelectorAll('.ocard[data-photos]').forEach(function (card) {
+    var photos = card.getAttribute('data-photos').split(','), img = card.querySelector('.ophoto img'),
+        badge = card.querySelector('.szbadge'), rows = card.querySelectorAll('.orow'), name = img.alt.split(' — ')[0];
+    function show(i) {
+      rows.forEach(function (r, j) { r.classList.toggle('is-shown', j === i); });
+      badge.textContent = SZ[i]; img.alt = name + ' — ' + SZ[i];
+      if (img.getAttribute('src') === photos[i]) return;
+      img.classList.add('is-swapping');
+      var pre = new Image(); pre.onload = pre.onerror = function () { img.src = photos[i]; img.classList.remove('is-swapping'); };
+      pre.src = photos[i];
+    }
+    rows.forEach(function (r, i) { r.addEventListener('click', function () { show(i); }); });
+    rows[1].classList.add('is-shown');
+  });
 })();
 </script>
 </body>
