@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- maximum-scale=1: no accidental zoom (double-tap, input focus) — this page is used like an app -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>بسطيلة با رشيد — الحوت والدجاج فطنجة</title>
+<meta name="description" content="بسطيلة الحوت والدجاج من با رشيد — التوصيل فابور فطنجة.">
+<meta name="theme-color" content="#B3261E">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../favicon-16.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:title" content="BaRachid · با رشيد">
+<meta property="og:description" content="بسطيلة الحوت والدجاج من با رشيد — التوصيل فابور فطنجة. كومندي فالواتساب.">
+<meta property="og:image" content="https://barachid101.github.io/og-image-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="../fonts/fonts.css">
+
+<!-- Meta pixel — the ONE deliberate external request (ad optimization). Async and
+     failure-proof: if it never loads, the page works exactly the same. -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1383881153502599');
+fbq('track', 'PageView');
+</script>
+<!-- Microsoft Clarity — heatmaps + session recordings (free). Masking is set to STRICT in
+     the Clarity project settings, so typed addresses are never recorded. Same failure
+     rule as the pixel: async, and the page never waits for it. Empty id = not loaded. -->
+<script>
+(function (c, l, a, r, i, t, y) {
+  if (!i) return;
+  c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+  t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
+  y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+})(window, document, 'clarity', 'script', '');
+</script>
+
+<style>
+  :root {
+    --red: #B3261E; --amber: #C8802D; --cream: #F2E8D5; --ink: #1A1512;
+    --card: #FBF7EF; --text2: #4A3D33; --muted: #6E5E50; --ph: #E7D6B8;
+    --hair: rgba(26,21,18,.12); --line: rgba(26,21,18,.16); --tint: rgba(26,21,18,.05);
+    --wa: #25D366; --ok: #1E7A46;
+    --shadow: 0 1px 2px rgba(26,21,18,.06), 0 8px 20px -10px rgba(26,21,18,.22);
+    --ease: cubic-bezier(.2,.8,.25,1);
+    /* gallery card + photo geometry — ONE place to change after the photo shoot
+       (fold test in landing_smoke.py guards the price-above-the-fold rule) */
+    --card-w: min(69vw, 300px);
+    --photo-h: calc(var(--card-w) / 2);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* the hidden attribute must beat display:flex/grid rules (cart bar, sheet rows) */
+  [hidden] { display: none !important; }
+  /* app feel: no double-tap zoom, no font inflation, no rubber-band pull on the page */
+  html {
+    scroll-behavior: smooth; background: var(--cream);
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+    touch-action: manipulation; overscroll-behavior-y: none;
+  }
+  body {
+    background: var(--cream); color: var(--ink);
+    font-family: 'Cairo', system-ui, sans-serif; font-weight: 400;
+    min-height: 100svh; display: flex; flex-direction: column; align-items: center;
+    text-align: center; touch-action: pan-x pan-y;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  input { -webkit-user-select: text; user-select: text; }
+  button { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wrap { width: 100%; max-width: 560px; padding: 0 0 220px; }
+  .pad { padding-left: 16px; padding-right: 16px; }
+  .ic { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor;
+        stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .num { font-family: 'Alfa Slab One', 'Cairo', sans-serif; font-weight: 400; }
+
+  /* header band: sign plate + tagline; the rider rides along its bottom edge */
+  .head { position: relative; overflow: hidden; background: var(--red);
+          padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
+  .plate { display: block; height: 60px; width: auto; margin: 0 auto; }
+  /* inline-block: the box hugs the centred text (the rider check measures this box) */
+  .tag { display: inline-block; color: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.4; margin-top: 4px; }
+
+  /* three equal columns — delivery, hours, cash — icon over label, one centre axis */
+  .info {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start;
+    padding: 8px 6px; border-bottom: 1px solid var(--hair);
+  }
+  .info > span {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 6px;
+    font-size: 11.5px; font-weight: 700; line-height: 1.35;
+  }
+  .info > span + span { border-inline-start: 1px solid var(--hair); }
+  .info .ic { width: 18px; height: 18px; color: var(--red); }
+
+  /* Instagram + 5-star trust row */
+  .igrow-wrap { margin: 10px 0 6px; }
+  .igrow {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 34px;
+    padding: 4px 14px; border-radius: 999px; text-decoration: none;
+    background: var(--card); border: 1px solid var(--hair); color: var(--ink);
+    transition: transform .12s var(--ease);
+  }
+  .igrow:active { transform: scale(.97); }
+  .ig-ic { flex-shrink: 0; color: var(--red); }
+  .ighandle { font-size: 14px; }
+  .igstars { color: var(--amber); font-size: 13px; letter-spacing: 2px; }
+
+  /* ── the card gallery — best-seller first, one card per swipe, every card centred ── */
+  .gwrap { position: relative; }
+  .gallery {
+    display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+    padding: 4px 0 16px; scrollbar-width: none;
+  }
+  .gallery::-webkit-scrollbar { display: none; }
+  /* spacers instead of padding (Safari drops a scroller's end padding): each one is
+     exactly the room that centres the first / last card */
+  .gallery::before, .gallery::after { content: ''; flex: 0 0 calc((100% - var(--card-w)) / 2 - 12px); }
+  /* the card is a button that flips: front = the order open and steaming, back = the same
+     order closed with the red seal. The faces carry the look; the card only holds the 3D. */
+  .gcard {
+    flex: 0 0 var(--card-w); scroll-snap-align: center; scroll-snap-stop: always;
+    position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer;
+    text-align: right; color: var(--ink); font: inherit; perspective: 1400px;
+    -webkit-user-select: none; user-select: none;
+  }
+  .gflip { position: relative; display: grid; transform-style: preserve-3d;
+           transition: transform .7s cubic-bezier(.45,.05,.55,.95); }  /* symmetric: edge-on exactly at .35 s */
+  .gcard.is-flipped .gflip { transform: rotateY(180deg); }
+  .gface {
+    grid-area: 1 / 1; display: block; overflow: hidden; border-radius: 20px;
+    background: var(--card); border: 1px solid rgba(26,21,18,.06); box-shadow: var(--shadow);
+    -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: rotateY(0deg);
+  }
+  .gback { transform: rotateY(180deg); }
+  /* Safari flattens 3D inside a horizontal scroller and then ignores backface-visibility,
+     so each face also switches visibility at the exact midpoint of the turn (.35 s of .7 s) */
+  .gfront, .gback { transition: visibility 0s linear .35s; }
+  .gback, .gcard.is-flipped .gfront { visibility: hidden; }
+  .gcard.is-flipped .gback { visibility: visible; }
+  /* first card's back = the pouring picture, filling the whole card (never sizes it) */
+  .gfull { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+           -webkit-user-drag: none; pointer-events: none; }
+  .gcard:focus-visible { outline: none; }
+  .gcard:focus-visible .gface { outline: 3px solid var(--amber); outline-offset: 2px; }
+  /* one-time hint that the row moves: the cards lean toward the next one and settle.
+     A transform, never a scroll — it can't fight the snap. */
+  .gallery.is-nudge .gcard { animation: peek 1.1s var(--ease); }
+  @keyframes peek { 45% { transform: translateX(26px); } }
+  .gphoto, .ophoto { position: relative; display: block; background: var(--ph); }
+  .gphoto { height: var(--photo-h); }
+  .gphoto img, .ophoto img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    -webkit-user-drag: none; pointer-events: none;
+  }
+  .flipicon {
+    position: absolute; bottom: 8px; left: 8px; width: 32px; height: 32px;
+    border-radius: 50%; display: grid; place-items: center;
+    background: rgba(242,232,213,.9); color: var(--ink);
+  }
+  .flipicon .ic { width: 16px; height: 16px; stroke-width: 2.2; }
+  .badge {
+    position: absolute; top: 8px; right: 8px; padding: 2px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; line-height: 1.7;
+  }
+  .badge-amber { background: var(--amber); color: var(--ink); }
+  .badge-red { background: var(--red); color: var(--cream); }
+  .gbody, .obody { display: block; padding: 10px 14px 12px; }
+  .gkick, .okick { display: block; font-size: 12px; font-weight: 700; color: var(--amber); }
+  .gname, .oname { display: block; font-size: 17px; font-weight: 900; line-height: 1.35; }
+  .gsub, .osub { display: block; font-size: 12.5px; color: var(--text2); line-height: 1.5; margin-top: 2px; }
+  .gprice, .oprice { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+  .gprice { margin-top: 4px; }
+  .gprice b, .oprice b { font-family: 'Alfa Slab One', 'Cairo', sans-serif; font-weight: 400; color: var(--ink); font-size: 30px; line-height: 1; }
+  .gprice small, .oprice small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .gprice s, .oprice s { font-family: 'Alfa Slab One', 'Cairo', sans-serif; color: var(--muted); font-size: 14px; }
+  .gprice .sz, .oprice .sz { font-size: 13px; font-weight: 700; color: var(--text2); }
+  .gprice .sep { color: var(--muted); margin: 0 3px; }
+  .gprice-2 b { font-size: 24px; }
+  /* twin arrows: same size, same style, mirrored on the centre axis; they sit over the
+     neighbour peeks, never over the centred card */
+  .garrow {
+    position: absolute; top: calc(4px + var(--photo-h) / 2 - 22px); z-index: 3;
+    width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+    display: grid; place-items: center;
+    background: rgba(251,247,239,.96); color: var(--ink); box-shadow: var(--shadow);
+    transition: opacity .2s, transform .12s var(--ease);
+  }
+  .garrow .ic { width: 22px; height: 22px; stroke-width: 2.4; }
+  .garrow-l { left: 8px; }
+  .garrow-r { right: 8px; }
+  .garrow.is-end { opacity: .35; }
+  .garrow:active { transform: scale(.92); }
+  .dots { display: flex; gap: 6px; justify-content: center; margin: 0 0 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(26,21,18,.2); transition: width .25s var(--ease), background .25s; }
+  .dot.on { width: 18px; background: var(--red); }
+
+  .vidbox { margin: 18px 16px 0; border-radius: 20px; overflow: hidden;
+            background: var(--card); box-shadow: var(--shadow); border: 1px solid rgba(26,21,18,.06); }
+  /* stacked clips, one visible; the stage keeps one fixed shape so nothing jumps */
+  .vstage { position: relative; aspect-ratio: 720 / 648; background: var(--ink); overflow: hidden; touch-action: pan-y; }
+  .vslide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+            opacity: 0; transition: opacity .45s ease; }
+  .vslide.is-on { opacity: 1; }
+  .varrow {
+    position: absolute; top: 50%; margin-top: -22px; z-index: 2; width: 44px; height: 44px;
+    border-radius: 50%; border: none; cursor: pointer; display: grid; place-items: center;
+    background: rgba(251,247,239,.92); color: var(--ink); box-shadow: var(--shadow);
+    transition: transform .12s var(--ease);
+  }
+  .varrow:active { transform: scale(.92); }
+  .varrow .ic { width: 22px; height: 22px; stroke-width: 2.4; }
+  .varrow-l { left: 10px; }
+  .varrow-r { right: 10px; }
+  .vfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; }
+  .vdots { display: flex; gap: 5px; flex-shrink: 0; }
+  .vdots span { width: 6px; height: 6px; border-radius: 999px; background: rgba(26,21,18,.2); transition: width .25s var(--ease), background .25s; }
+  .vdots span.on { width: 16px; background: var(--red); }
+  .vidcap { font-size: 13.5px; font-weight: 700; color: var(--text2); line-height: 1.6; min-height: 2.4em; }
+  .privacy { margin: 6px 16px 0; font-size: 11px; line-height: 1.6; color: var(--muted); text-align: center; }
+  .note { margin: 18px 16px 0; color: var(--text2); font-size: 14px; font-weight: 700; line-height: 1.7; }
+
+  /* ordering options — fixed, always on screen. Grid: WA full width, then order + call
+     as twins; the cart bar spans the top when the cart has items. Centred at max 528. */
+  .actions {
+    position: fixed; bottom: 0; right: 0; left: 0; z-index: 5;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+    padding: 10px max(16px, calc((100% - 528px) / 2)) calc(12px + env(safe-area-inset-bottom));
+    background: rgba(242,232,213,.94); border-top: 1px solid var(--hair);
+    -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px);
+    box-shadow: 0 -10px 24px -18px rgba(26,21,18,.45);
+  }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border-radius: 14px; text-decoration: none; white-space: nowrap;
+    font-family: 'Cairo', sans-serif; font-weight: 900;
+    transition: transform .12s var(--ease);
+  }
+  .btn:active { transform: scale(.97); }
+  .btn .ic { width: 20px; height: 20px; }
+  .btn-wa { grid-column: 1 / -1; min-height: 48px; font-size: 17px; background: var(--wa); color: var(--ink); }
+  .wa-ic { flex-shrink: 0; }
+  /* the twins: same surface, same border, same icon colour — labels shrink a little
+     on 360 px phones so they never spill out */
+  .btn-order, .btn-call {
+    min-height: 44px; padding: 0 6px; gap: 6px; font-size: clamp(13px, 3.8vw, 15px);
+    background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  }
+  .btn-order .ic, .btn-call .ic { width: 18px; height: 18px; color: var(--red); }
+  /* the order button steps aside while the add-to-cart section is on screen;
+     the call button then takes the whole row */
+  .btn-order.is-away { display: none; }
+  .btn-order.is-away + .btn-call { grid-column: 1 / -1; }
+
+  /* ── the in-page order section: same products stacked, + / stepper per size ── */
+  .order { margin: 36px 16px 0; scroll-margin-top: 12px; text-align: right; }
+  .order-h { font-size: 26px; font-weight: 900; line-height: 1.3; }
+  .order-sub { color: var(--text2); font-size: 14.5px; margin: 2px 0 16px; line-height: 1.6; }
+  .ocard {
+    position: relative; overflow: hidden; border-radius: 20px; margin-bottom: 14px;
+    background: var(--card); border: 1px solid rgba(26,21,18,.06); box-shadow: var(--shadow);
+    transition: box-shadow .2s;
+  }
+  /* a ring, not a border: the in-cart state never shifts the card's content */
+  .ocard.is-in-cart { box-shadow: 0 0 0 2px var(--red), var(--shadow); }
+  .ophoto { aspect-ratio: 2 / 1; }
+  .incart-tag {
+    display: none; position: absolute; top: 8px; left: 8px; z-index: 1;
+    align-items: center; gap: 4px; padding: 2px 10px 2px 8px; border-radius: 999px;
+    background: var(--ink); color: var(--cream); font-size: 12px; font-weight: 700; line-height: 1.7;
+  }
+  .incart-tag .ic { width: 14px; height: 14px; stroke-width: 2.6; }
+  .ocard.is-in-cart .incart-tag { display: inline-flex; }
+  .obody { padding-bottom: 8px; }
+  .orows { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+  .orow {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 56px; padding: 6px 12px 6px 6px; border-radius: 16px; background: var(--tint);
+  }
+  .oprice b { font-size: 24px; }
+  .oprice .sz { font-size: 14px; color: var(--ink); font-weight: 900; margin-left: 2px; }
+  /* qty control: «زيد +» pill while that size is not in the cart, red − n + stepper once it is */
+  .qty {
+    display: flex; align-items: center; flex-shrink: 0; height: 44px; border-radius: 999px;
+    background: var(--red); color: var(--cream);
+  }
+  .qbtn, .obtn {
+    height: 44px; min-width: 44px; border: none; border-radius: 999px; cursor: pointer;
+    background: transparent; color: inherit; display: flex; align-items: center; justify-content: center;
+  }
+  .qbtn .ic, .obtn .ic { width: 20px; height: 20px; stroke-width: 2.6; }
+  .obtn { gap: 6px; padding: 0 16px; font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 900; }
+  .qn { min-width: 22px; text-align: center; font-family: 'Alfa Slab One', 'Cairo', sans-serif; font-size: 16px; }
+  .qty .qbtn, .qty .qn { display: none; }
+  .qty.is-in .qbtn, .qty.is-in .qn { display: flex; justify-content: center; }
+  .qty.is-in .obtn { padding: 0; }
+  .qty.is-in .add-lbl { display: none; }
+  .qbtn:active, .obtn:active { background: rgba(0,0,0,.18); }
+  .obtn.is-flash .ic { animation: pop .35s var(--ease); }
+  @keyframes pop { 50% { transform: scale(1.45); } }
+
+  /* cart bar — spans the top of the action grid; hidden when empty */
+  #cart-empty { display: none !important; }
+  .cartbar-btn {
+    grid-column: 1 / -1; min-height: 50px; padding: 0 12px 0 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    border: none; border-radius: 14px; cursor: pointer;
+    background: var(--ink); color: var(--cream);
+    font-family: 'Cairo', sans-serif; font-weight: 900; font-size: 15px;
+    transition: transform .12s var(--ease);
+    animation: rise .3s var(--ease);
+  }
+  .cartbar-btn:active { transform: scale(.98); }
+  @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+  .cartbar-live { display: flex; align-items: center; gap: 10px; }
+  .cart-badge {
+    display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px;
+    background: var(--amber); color: var(--ink); font-family: 'Alfa Slab One', 'Cairo', sans-serif; font-size: 14px;
+  }
+  .cart-badge.is-bump { animation: bump .3s; }
+  @keyframes bump { 50% { transform: scale(1.3); } }
+  .cartbar-cta { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; }
+  .cartbar-cta .ic { width: 16px; height: 16px; }
+
+  /* checkout sheet — behavior driven by js/app.js */
+  .scrim {
+    position: fixed; inset: 0; z-index: 50; background: rgba(26,21,18,.55);
+    transition: opacity .25s; opacity: 0; pointer-events: none;
+  }
+  .scrim.is-open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; right: 0; left: 0; bottom: 0; z-index: 60;
+    display: flex; justify-content: center;
+    transform: translateY(105%); visibility: hidden;
+    transition: transform .3s var(--ease), visibility 0s linear .3s;
+  }
+  .sheet.is-open {
+    transform: translateY(0); visibility: visible;
+    transition: transform .3s var(--ease), visibility 0s;
+  }
+  .sheet.is-drag { transition: none; }
+  .sheet-panel {
+    width: 100%; max-width: 560px; background: var(--cream); color: var(--ink);
+    border-radius: 24px 24px 0 0; max-height: 88vh; max-height: 88svh; overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px 16px calc(22px + env(safe-area-inset-bottom)); text-align: right;
+    box-shadow: 0 -12px 32px -12px rgba(26,21,18,.4);
+  }
+  .sheet-grab { display: flex; justify-content: center; padding: 8px 0 12px; }
+  .sheet-grab span { width: 40px; height: 5px; border-radius: 3px; background: rgba(26,21,18,.22); }
+  .sheet-grab, .sheet-head { touch-action: none; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .sheet-title { margin: 0; font-size: 22px; font-weight: 900; }
+  .sheet-x {
+    width: 44px; height: 44px; border-radius: 50%; cursor: pointer; border: none;
+    background: var(--tint); color: var(--ink); display: grid; place-items: center;
+  }
+  .lines { display: flex; flex-direction: column; gap: 8px; }
+  .line {
+    display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 16px;
+    background: var(--card); border: 1px solid rgba(26,21,18,.06);
+  }
+  .line-txt { flex: 1; min-width: 0; }
+  .line-name { font-size: 15px; font-weight: 900; line-height: 1.4; }
+  .line-sub { font-size: 12.5px; color: var(--text2); margin-top: 1px; }
+  .stepper { display: flex; align-items: center; gap: 2px; border-radius: 999px; padding: 2px; background: var(--tint); }
+  .step-btn { width: 40px; height: 40px; border-radius: 50%; border: none; font-size: 20px; font-weight: 900; line-height: 1;
+              cursor: pointer; display: grid; place-items: center; transition: transform .12s var(--ease); }
+  .step-btn:active { transform: scale(.9); }
+  .step-dec { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .step-inc { background: var(--red); color: var(--cream); }
+  .step-btn .ic { width: 18px; height: 18px; stroke-width: 2.6; }
+  .line-qty { min-width: 22px; text-align: center; font-family: 'Alfa Slab One', 'Cairo', sans-serif; font-size: 15px; }
+  .line-total { min-width: 56px; text-align: left; font-family: 'Alfa Slab One', 'Cairo', sans-serif; font-size: 15px; }
+  .total-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 16px 2px 12px; padding-top: 14px; border-top: 1px solid var(--hair);
+  }
+  .total-lbl { font-size: 16px; font-weight: 700; }
+  .total-val { font-family: 'Alfa Slab One', 'Cairo', sans-serif; font-size: 26px; color: var(--ink); line-height: 1; }
+  .total-row-sub { margin: -4px 2px 0; padding-top: 0; border-top: 0; }
+  .total-lbl-sub { font-size: 15px; color: var(--text2); }
+  .total-val-sub { font-size: 16px; }
+  .total-val-sub.is-free { font-family: 'Cairo', sans-serif; font-weight: 900; color: var(--ok); }
+  .total-row-grand { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hair); }
+  .total-row-grand .total-val { font-size: 30px; }
+  /* the unit is a quiet label next to the number, never as loud as the number */
+  .total-val small, .line-total small { font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 13px; color: var(--muted); margin-right: 3px; }
+  .free-nudge {
+    margin: 12px 0 0; padding: 12px 14px; border-radius: 14px;
+    background: rgba(200,128,45,.16); border: 1px solid rgba(200,128,45,.35); font-size: 14px; font-weight: 700;
+  }
+  .addr-toggle {
+    margin-top: 16px; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; cursor: pointer;
+    border: 1.5px dashed var(--line); background: transparent; color: var(--ink);
+    font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .addr-toggle .ic { width: 18px; height: 18px; color: var(--red); flex-shrink: 0; }
+  .addr-toggle .addr-chev { margin-right: auto; transition: transform .2s var(--ease); }
+  .addr-toggle[aria-expanded="true"] .addr-chev { transform: rotate(45deg); }
+  .addr-box .addr-head { margin-top: 16px; }
+  .sheet-foot {
+    position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); z-index: 2;
+    margin: 14px -16px calc(-22px - env(safe-area-inset-bottom));
+    padding: 4px 16px calc(14px + env(safe-area-inset-bottom));
+    background: var(--cream); box-shadow: 0 -10px 16px -12px rgba(26,21,18,.35);
+  }
+  .sheet-foot .send-reassure { margin: 8px 2px 8px; }
+  .addr-head { font-size: 17px; font-weight: 900; margin: 22px 0 2px; }
+  .addr-hint { margin: 0 0 14px; font-size: 12.5px; line-height: 1.7; color: var(--text2); }
+  .addr-lbl { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .addr-fr { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .addr-lbl-gap { margin-top: 12px; }
+  /* 16 px is the floor: iPhone zooms the whole page into any smaller input on focus */
+  .addr {
+    width: 100%; padding: 11px 14px; border-radius: 12px; background: var(--card);
+    border: 1px solid var(--line); color: var(--ink); -webkit-appearance: none; appearance: none;
+    font-family: 'Cairo', sans-serif; font-size: 16px; line-height: 1.6; outline: none; min-height: 48px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .addr::placeholder { color: var(--muted); }
+  .addr:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(200,128,45,.22); }
+  .locchip {
+    margin-top: 12px; display: flex; align-items: center; gap: 8px; min-height: 44px;
+    padding: 10px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+  }
+  .locchip.is-ok { background: rgba(30,122,70,.12); border: 1px solid rgba(30,122,70,.45); color: #135C30; }
+  .locchip.is-ok::before {
+    content: ''; width: 18px; height: 18px; flex-shrink: 0; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .cta-ghost {
+    width: 100%; border-radius: 12px; cursor: pointer; background: var(--card);
+    border: 1px solid var(--line); color: var(--ink);
+    font-family: 'Cairo', sans-serif; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .12s var(--ease);
+  }
+  .cta-ghost:active { transform: scale(.98); }
+  .cta-ghost .ic { color: var(--red); }
+  .map-btn { margin-top: 12px; min-height: 48px; font-size: 15px; }
+  .map-btn-opt { font-weight: 400; font-size: 13px; color: var(--text2); }
+
+  /* ── full-screen location picker: slides up over the sheet; the pin is fixed at the
+        centre and lifts while the map moves (the Glovo pattern) ── */
+  .mapview {
+    position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column;
+    background: var(--cream); transform: translateY(100%); visibility: hidden;
+    transition: transform .32s var(--ease), visibility 0s linear .32s;
+  }
+  .mapview.is-open { transform: none; visibility: visible; transition: transform .32s var(--ease), visibility 0s; }
+  .mv-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--cream);
+    border-bottom: 1px solid var(--hair);
+  }
+  .mv-x {
+    width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--tint); color: var(--ink); display: grid; place-items: center;
+  }
+  .mv-ghost { visibility: hidden; }  /* mirrors the X so the title sits dead centre */
+  .mv-title { font-size: 18px; font-weight: 900; }
+  .mv-search { position: relative; z-index: 4; padding: 10px 12px; background: var(--cream); border-bottom: 1px solid var(--hair); }
+  .mv-field {
+    display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 6px 0 14px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--line); transition: border-color .15s, box-shadow .15s;
+  }
+  .mv-field:focus-within { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(200,128,45,.22); }
+  .mv-field > .ic { width: 20px; height: 20px; color: var(--muted); }
+  /* 16 px: iPhone must not zoom in on focus */
+  .mv-field input {
+    flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: var(--ink);
+    font-family: 'Cairo', sans-serif; font-size: 16px; -webkit-appearance: none; appearance: none;
+  }
+  .mv-field input::placeholder { color: var(--muted); }
+  .mv-field input::-webkit-search-cancel-button { display: none; }
+  .mv-q-x {
+    width: 36px; height: 36px; flex-shrink: 0; border: none; border-radius: 50%; cursor: pointer;
+    background: var(--tint); color: var(--ink); display: grid; place-items: center;
+  }
+  .mv-q-x .ic { width: 16px; height: 16px; }
+  .mv-results {
+    position: absolute; left: 12px; right: 12px; top: calc(100% - 4px); list-style: none;
+    max-height: 50vh; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--card); border-radius: 16px; box-shadow: 0 16px 32px -12px rgba(26,21,18,.45);
+    border: 1px solid rgba(26,21,18,.08); padding: 4px 0;
+  }
+  .mv-res {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px;
+    border: none; background: transparent; cursor: pointer; text-align: right; color: var(--ink);
+    font-family: 'Cairo', sans-serif;
+  }
+  .mv-res:active, .mv-res.is-active { background: var(--tint); }
+  .mv-results li + li .mv-res { border-top: 1px solid var(--hair); }
+  .mv-res .ic { width: 18px; height: 18px; color: var(--red); }
+  .mv-res-txt { flex: 1; min-width: 0; }
+  .mv-res-name { display: block; font-size: 15px; font-weight: 900; line-height: 1.4;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mv-res-sub { display: block; font-size: 12.5px; color: var(--text2); line-height: 1.5;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mv-res-note { padding: 14px; font-size: 13.5px; font-weight: 700; color: var(--text2); line-height: 1.6; text-align: center; }
+  .mv-mapwrap { position: relative; flex: 1; min-height: 0; background: #EDE6D8; }
+  /* two classes: must beat maplibre-gl.css (.maplibregl-map { position: relative }), which loads later */
+  .mv-mapwrap .mv-map { position: absolute; inset: 0; }
+  .mv-pin {
+    position: absolute; left: 50%; top: 50%; width: 40px; height: 52px;
+    margin: -50px 0 0 -20px; pointer-events: none; z-index: 2;
+  }
+  .mv-pin svg { display: block; filter: drop-shadow(0 3px 4px rgba(26,21,18,.35)); transition: transform .2s var(--ease); }
+  .mv-pin::after {   /* the spot on the ground the tip points at */
+    content: ''; position: absolute; left: 50%; bottom: -4px; width: 12px; height: 5px; margin-left: -6px;
+    border-radius: 50%; background: rgba(26,21,18,.35); transition: transform .2s var(--ease), opacity .2s;
+  }
+  .mapview.is-moving .mv-pin svg { transform: translateY(-12px); }
+  .mapview.is-moving .mv-pin::after { transform: scale(.6); opacity: .6; }
+  .mv-locate {
+    position: absolute; left: 14px; bottom: 14px; z-index: 2; width: 48px; height: 48px; border-radius: 50%;
+    border: none; cursor: pointer; display: grid; place-items: center;
+    background: var(--card); color: var(--red); box-shadow: var(--shadow);
+    transition: transform .12s var(--ease);
+  }
+  .mv-locate:active { transform: scale(.92); }
+  .mv-locate .ic { width: 22px; height: 22px; }
+  .mv-locate.is-busy .ic { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .mv-msg {
+    position: absolute; left: 16px; right: 16px; top: 16px; z-index: 3; padding: 10px 14px; border-radius: 14px;
+    background: var(--ink); color: var(--cream); font-size: 13.5px; font-weight: 700; line-height: 1.6;
+  }
+  .mv-bottom {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--cream);
+    border-top: 1px solid var(--hair); box-shadow: 0 -10px 24px -18px rgba(26,21,18,.45);
+  }
+  .mv-hint { font-size: 13.5px; font-weight: 700; color: var(--text2); line-height: 1.6; margin-bottom: 10px; }
+  .mv-confirm {
+    width: 100%; min-height: 54px; border: none; border-radius: 14px; cursor: pointer;
+    background: var(--red); color: var(--cream); font-family: 'Cairo', sans-serif; font-size: 18px; font-weight: 900;
+    transition: opacity .2s, transform .12s var(--ease);
+  }
+  .mv-confirm:active { transform: scale(.98); }
+  .mv-confirm[disabled] { opacity: .4; cursor: not-allowed; }
+  /* MapLibre's own chrome, toned to the brand */
+  .mapview .maplibregl-ctrl-attrib { font-size: 10px; background: rgba(251,247,239,.85); }
+  .mapview .maplibregl-ctrl-bottom-right { bottom: 0; }
+  .send-reassure { margin: 18px 2px 10px; text-align: center; font-size: 13.5px; font-weight: 700; line-height: 1.7; color: var(--text2); }
+  .wa-btn {
+    margin-top: 4px; width: 100%; min-height: 54px; border: none; border-radius: 14px;
+    background: var(--wa); color: var(--ink);
+    font-family: 'Cairo', sans-serif; font-size: 18px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: opacity .2s, transform .12s var(--ease);
+  }
+  .wa-btn:active { transform: scale(.98); }
+  .wa-btn[disabled] { cursor: not-allowed; opacity: .45; }
+  .wa-btn.is-loading { cursor: progress; opacity: .8; }
+  .sheet-note-sm { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 6px;
+                   font-size: 13px; font-weight: 700; color: var(--text2); }
+  .sheet-note-sm .ic { width: 16px; height: 16px; }
+
+  /* 320 px phones: the two-price line and the add pill tighten instead of wrapping */
+  @media (max-width: 340px) {
+    .gprice-2 b { font-size: 20px; }
+    .gprice .sep { margin: 0 1px; }
+    .obtn { padding: 0 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+
+  /* ── the delivery rider: pulls in from the LEFT edge of the header band and parks
+        in the strip left of the plate, announces «وصل سخون وكيفور». Lives INSIDE the
+        header and never crosses the plate or the tagline (landing_smoke samples the
+        whole ride), so it can never cover a price, name, button or the brand. ── */
+  #rider { position: absolute; bottom: 6px; left: -64px; z-index: 2; width: 48px; height: 36px; pointer-events: none; }
+  #rider.is-run { left: 6px; transition: left 1.6s cubic-bezier(.2,.7,.3,1); }
+  .rider-svg { display: block; width: 48px; height: 36px; transform: scaleX(-1); } /* drawn facing left; rides right */
+  .rider-bubble {
+    /* two short lines so it fits in the strip LEFT of the plate, even at 360 px */
+    position: absolute; bottom: calc(100% + 2px); left: 0; width: 66px;
+    text-align: center; line-height: 1.25;
+    background: var(--cream); color: var(--ink); font-weight: 900; font-size: 11px;
+    padding: 3px 6px; border-radius: 10px 10px 10px 3px;
+    opacity: 0; transform: scale(.6); transform-origin: 0 100%; transition: opacity .25s, transform .25s;
+  }
+  #rider.is-said .rider-bubble { opacity: 1; transform: scale(1); }
+  .rider-steam { position: absolute; top: 4px; left: 8px; opacity: 0; } /* over the bowl, which the mirror puts on the left */
+  #rider.is-run .rider-steam { opacity: 1; }
+  .rider-steam i {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(242,232,213,.8); animation: rpuff 1s infinite;
+  }
+  .rider-steam i:nth-child(2) { right: 7px; animation-delay: .33s; }
+  .rider-steam i:nth-child(3) { right: -6px; animation-delay: .66s; }
+  @keyframes rpuff { 0% { transform: translateY(0) scale(.6); opacity: .9; } 100% { transform: translateY(-16px) scale(1.4); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #rider { display: none; } }
+  /* bastila page (2026-12-14): photo slot until the real shoot lands (design assets/bastila/) */
+  .ph-soon { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 2 / 1;
+    background: #2a1f18; color: #f2e8d5; font-size: 30px; font-weight: 800; letter-spacing: .5px; }
+  .ph-soon small { display: block; font-size: 13px; font-weight: 500; opacity: .75; margin-top: 4px; }
+  .order-eta { text-align: center; font-weight: 700; margin: -4px 0 12px; }
+</style>
+</head>
+<body>
+<!-- bastila (2026-12-14): one order = one concept — this page's cart, code («BS…») and caisse are
+     bastila's own. Not linked from anywhere until the real photos replace the .ph-soon slots. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-delivery" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H14l2.6-10.5"/><path d="M15 7.5h3"/><path d="M3.5 18v-3a3 3 0 0 1 3-3h4.5l3 6"/><rect x="4" y="4" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<div class="wrap">
+  <h1 class="vh">بسطيلة با رشيد — الحوت والدجاج، توصيل فطنجة</h1>
+  <div class="head">
+    <a href="../"><img class="plate" src="../img/logo-plate-1006.svg" alt="با رشيد — BaRachid" width="173" height="64"></a>
+    <div class="tag">بسطيلة الحوت والدجاج</div>
+  </div>
+
+  <div class="info">
+    <span><svg class="ic"><use href="#i-delivery"/></svg><span>التوصيل فابور</span></span>
+    <span><svg class="ic"><use href="#i-clock"/></svg><span>من <bdi dir="ltr">12:00</bdi> حتى <bdi dir="ltr">23:00</bdi></span></span>
+    <span><svg class="ic"><use href="#i-cash"/></svg><span>كاش عند الباب</span></span>
+  </div>
+
+  <section id="order" class="order">
+    <h2 class="order-h">كومندي البسطيلة</h2>
+    <p class="order-sub">اختار الحجم، زيدو للسلة، وصيفط الطلب فالواتساب.</p>
+    <p class="order-eta">توصل ما بين 30 و 55 دقيقة</p>
+
+    <div class="ocard">
+      <span class="ophoto"><span class="ph-soon" role="img" aria-label="بسطيلة الحوت">🐟 بسطيلة الحوت<small>الصور جاية</small></span>
+        <span class="incart-tag"><svg class="ic"><use href="#i-check"/></svg>فالسلة</span></span>
+      <span class="obody"><span class="oname">بسطيلة الحوت</span>
+        <span class="osub">حوت · كروفيت · كلامار · شعرية · جبن</span></span>
+      <div class="orows">
+        <div class="orow"><span class="oprice"><span class="sz">شخصين</span><b>150</b><small>درهم</small></span>
+          <div class="qty"><button type="button" class="qbtn" data-dec="bastila_hout" data-dec-si="0" aria-label="نقص بسطيلة الحوت شخصين"><svg class="ic"><use href="#i-minus"/></svg></button><span class="qn" aria-live="polite">0</span><button type="button" class="obtn" data-add="bastila_hout" data-add-si="0" aria-label="زيد بسطيلة الحوت شخصين للسلة — 150 درهم"><span class="add-lbl">زيد</span><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
+        <div class="orow"><span class="oprice"><span class="sz">4 أشخاص</span><b>300</b><small>درهم</small></span>
+          <div class="qty"><button type="button" class="qbtn" data-dec="bastila_hout" data-dec-si="1" aria-label="نقص بسطيلة الحوت 4 أشخاص"><svg class="ic"><use href="#i-minus"/></svg></button><span class="qn" aria-live="polite">0</span><button type="button" class="obtn" data-add="bastila_hout" data-add-si="1" aria-label="زيد بسطيلة الحوت 4 أشخاص للسلة — 300 درهم"><span class="add-lbl">زيد</span><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
+        <div class="orow"><span class="oprice"><span class="sz">6 أشخاص</span><b>400</b><small>درهم</small></span>
+          <div class="qty"><button type="button" class="qbtn" data-dec="bastila_hout" data-dec-si="2" aria-label="نقص بسطيلة الحوت 6 أشخاص"><svg class="ic"><use href="#i-minus"/></svg></button><span class="qn" aria-live="polite">0</span><button type="button" class="obtn" data-add="bastila_hout" data-add-si="2" aria-label="زيد بسطيلة الحوت 6 أشخاص للسلة — 400 درهم"><span class="add-lbl">زيد</span><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
+      </div>
+    </div>
+    <div class="ocard">
+      <span class="ophoto"><span class="ph-soon" role="img" aria-label="بسطيلة الدجاج">🍗 بسطيلة الدجاج<small>الصور جاية</small></span>
+        <span class="incart-tag"><svg class="ic"><use href="#i-check"/></svg>فالسلة</span></span>
+      <span class="obody"><span class="oname">بسطيلة الدجاج</span>
+        <span class="osub">دجاج · لوز · بيض · قرفة</span></span>
+      <div class="orows">
+        <div class="orow"><span class="oprice"><span class="sz">شخصين</span><b>130</b><small>درهم</small></span>
+          <div class="qty"><button type="button" class="qbtn" data-dec="bastila_djaj" data-dec-si="0" aria-label="نقص بسطيلة الدجاج شخصين"><svg class="ic"><use href="#i-minus"/></svg></button><span class="qn" aria-live="polite">0</span><button type="button" class="obtn" data-add="bastila_djaj" data-add-si="0" aria-label="زيد بسطيلة الدجاج شخصين للسلة — 130 درهم"><span class="add-lbl">زيد</span><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
+        <div class="orow"><span class="oprice"><span class="sz">4 أشخاص</span><b>270</b><small>درهم</small></span>
+          <div class="qty"><button type="button" class="qbtn" data-dec="bastila_djaj" data-dec-si="1" aria-label="نقص بسطيلة الدجاج 4 أشخاص"><svg class="ic"><use href="#i-minus"/></svg></button><span class="qn" aria-live="polite">0</span><button type="button" class="obtn" data-add="bastila_djaj" data-add-si="1" aria-label="زيد بسطيلة الدجاج 4 أشخاص للسلة — 270 درهم"><span class="add-lbl">زيد</span><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
+        <div class="orow"><span class="oprice"><span class="sz">6 أشخاص</span><b>370</b><small>درهم</small></span>
+          <div class="qty"><button type="button" class="qbtn" data-dec="bastila_djaj" data-dec-si="2" aria-label="نقص بسطيلة الدجاج 6 أشخاص"><svg class="ic"><use href="#i-minus"/></svg></button><span class="qn" aria-live="polite">0</span><button type="button" class="obtn" data-add="bastila_djaj" data-add-si="2" aria-label="زيد بسطيلة الدجاج 6 أشخاص للسلة — 370 درهم"><span class="add-lbl">زيد</span><svg class="ic"><use href="#i-plus"/></svg></button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">صيفط لينا ميساج ولا عيط — ونتافقو على كولشي فالتيليفون</p>
+  <p class="privacy">كنستعملو إحصائيات مجهولة (Meta · Microsoft Clarity) باش نحسنو الموقع — ما فيهاش العناوين ولا الأرقام اللي كتكتب.<br>
+    <span lang="fr" dir="ltr">Statistiques anonymes (Meta, Microsoft Clarity) pour améliorer le site, sans vos adresses ni numéros saisis.</span></p>
+
+  <div style="display:none">
+    <button type="button" id="cta-open" hidden></button>
+    <div id="cta-closed" hidden><button type="button" id="cta-closed-btn"></button></div>
+  </div>
+</div>
+
+
+<div class="actions">
+  <button type="button" id="cart-btn" class="cartbar-btn" hidden>
+    <span class="cartbar-live" aria-live="polite">
+      <span id="cart-count" class="cart-badge">0</span>
+      <span id="cart-text"></span>
+    </span>
+    <span class="cartbar-cta">شوف الطلب <svg class="ic"><use href="#i-left"/></svg></span>
+  </button>
+  <div id="cart-empty" hidden></div>
+  <a id="wa-btn" class="btn btn-wa"
+     href="https://wa.me/212677710579?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%F0%9F%91%8B%20%D8%A8%D8%BA%D9%8A%D8%AA%20%D9%86%D8%B7%D9%84%D8%A8%20%D8%A8%D8%B3%D8%B7%D9%8A%D9%84%D8%A9%20%D9%85%D9%86%20%D8%A8%D8%A7%20%D8%B1%D8%B4%D9%8A%D8%AF">
+    <!-- RTL: first element renders on the RIGHT of the label -->
+    <svg class="wa-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+    كومندي فالواتساب
+  </a>
+  <a id="order-btn" class="btn btn-order" href="#order"><svg class="ic"><use href="#i-cart"/></svg>كومندي من الموقع</a>
+  <a id="call-btn" class="btn btn-call" href="tel:+212643392648"><svg class="ic"><use href="#i-phone"/></svg>عيط لينا</a>
+</div>
+
+<!-- ===== checkout sheet (structure required by js/app.js) ===== -->
+<div id="scrim" class="scrim"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-panel">
+    <div class="sheet-grab" aria-hidden="true"><span></span></div>
+    <div class="sheet-head">
+      <h2 id="sheet-title" class="sheet-title">الطلب ديالك</h2>
+      <button type="button" id="sheet-close" class="sheet-x" aria-label="سد الطلب"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="lines" class="lines"></div>
+    <div class="total-row">
+      <span class="total-lbl">المجموع</span>
+      <span id="total-text" class="total-val">0 درهم</span>
+    </div>
+    <div class="total-row total-row-sub">
+      <span class="total-lbl total-lbl-sub">التوصيل</span>
+      <span id="delivery-text" class="total-val total-val-sub is-free">فابور</span>
+    </div>
+    <div class="total-row total-row-grand" id="grand-row" hidden>
+      <span class="total-lbl">المجموع مع التوصيل</span>
+      <span id="grand-text" class="total-val"></span>
+    </div>
+    <div id="free-nudge" class="free-nudge" hidden></div>
+
+    <!-- 2026-10-18: one-tap cart. Two nights: 12 of 14 abandons closed the sheet on its FIRST
+         screen without typing — the 3 address fields read as a required form and pushed the
+         send button off-screen. The address stays optional, folded here; the call settles it. -->
+    <button type="button" id="addr-toggle" class="addr-toggle" aria-expanded="false" aria-controls="addr-box">
+      <svg class="ic"><use href="#i-pin"/></svg><span>زيد العنوان ولا الموقع</span> <span class="map-btn-opt">(اختياري)</span>
+      <svg class="ic addr-chev"><use href="#i-plus"/></svg></button>
+    <div id="addr-box" class="addr-box" hidden>
+      <div class="addr-head">فين ساكن؟</div>
+      <p class="addr-hint">عمر اللي عرفتي — الباقي كنتافقو عليه فالتيليفون</p>
+      <label class="addr-lbl" for="addr-res">الإقامة <span class="addr-fr"><bdi>La résidence</bdi></span></label>
+      <input type="text" id="addr-res" name="addr-res" class="addr" autocomplete="off" placeholder="سمية الإقامة ولا الحي">
+      <label class="addr-lbl addr-lbl-gap" for="addr-apt">الطابق والشقة <span class="addr-fr"><bdi>Étage &amp; appart</bdi></span></label>
+      <input type="text" id="addr-apt" name="addr-apt" class="addr" autocomplete="off" placeholder="مثلا: الطابق 3، الشقة 12">
+      <label class="addr-lbl addr-lbl-gap" for="addr-rue">الزنقة ولا علامة <span class="addr-fr"><bdi>Rue ou repère</bdi></span></label>
+      <input type="text" id="addr-rue" name="addr-rue" class="addr" autocomplete="off" placeholder="الزنقة، ولا علامة: صيدلية، قهوة...">
+      <div id="loc-chip" class="locchip is-ok" role="status" hidden></div>
+      <button type="button" id="map-btn" class="cta-ghost map-btn"><svg class="ic"><use href="#i-pin"/></svg><span id="map-btn-lbl">زيد الموقع فالخريطة</span> <span class="map-btn-opt">(اختياري)</span></button>
+    </div>
+
+    <!-- always on screen, under the total: the send button never hides below the fold -->
+    <div class="sheet-foot">
+      <p class="send-reassure">غير صيفط الطلب — كنعيطو ليك فالحين نأكدو معاك البلاصة</p>
+      <button type="button" id="send-btn" class="wa-btn" disabled aria-disabled="true">صيفط الطلب فالواتساب</button>
+      <div class="sheet-note-sm"><svg class="ic"><use href="#i-cash"/></svg>كاش عند الباب</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== full-screen location picker (Glovo-style: the pin stays, the map moves).
+     MapLibre + OpenFreeMap tiles load ONLY when the customer taps «زيد الموقع» ===== -->
+<div id="mapview" class="mapview" role="dialog" aria-modal="true" aria-labelledby="mapview-title" aria-hidden="true" inert>
+  <div class="mv-top">
+    <button type="button" id="mv-close" class="mv-x" aria-label="رجع للطلب"><svg class="ic"><use href="#i-close"/></svg></button>
+    <h2 id="mapview-title" class="mv-title">فين نوصلو ليك؟</h2>
+    <span class="mv-x mv-ghost" aria-hidden="true"></span>
+  </div>
+  <!-- ordering for somewhere else: type a neighbourhood, street or landmark, the map flies there -->
+  <div class="mv-search">
+    <div class="mv-field">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="mv-q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
+             placeholder="قلب على حي، زنقة ولا بلاصة معروفة" aria-label="قلب على بلاصة"
+             role="combobox" aria-expanded="false" aria-controls="mv-results" aria-autocomplete="list">
+      <button type="button" id="mv-q-x" class="mv-q-x" aria-label="مسح البحث" hidden><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <ul id="mv-results" class="mv-results" role="listbox" aria-label="النتائج" hidden></ul>
+  </div>
+  <div class="mv-mapwrap">
+    <div id="map" class="mv-map" aria-label="الخريطة"></div>
+    <div class="mv-pin" aria-hidden="true">
+      <svg viewBox="0 0 40 52" width="40" height="52"><path d="M20 50S35 33.6 35 21a15 15 0 0 0-30 0c0 12.6 15 29 15 29z" fill="#B3261E" stroke="#FBF7EF" stroke-width="2.5"/><circle cx="20" cy="21" r="6" fill="#FBF7EF"/></svg>
+    </div>
+    <button type="button" id="mv-locate" class="mv-locate" aria-label="موقعي"><svg class="ic"><use href="#i-locate"/></svg></button>
+    <p id="mv-msg" class="mv-msg" role="status" hidden></p>
+  </div>
+  <div class="mv-bottom">
+    <p id="map-hint" class="mv-hint">حرك الخريطة حتى تجي العلامة فوق الدار ديالك</p>
+    <button type="button" id="mv-confirm" class="mv-confirm" disabled>أكد البلاصة</button>
+  </div>
+</div>
+
+<script>
+/* the bastila concept for js/app.js (prices: Saif 2026-12-14; delivery free; 12:00–23:00) */
+window.BR_CONCEPT = {
+  id: 'bastila',
+  catalog: {
+    bastila_hout: { name: 'بسطيلة الحوت', sizes: [['شخصين', 150], ['4 أشخاص', 300], ['6 أشخاص', 400]] },
+    bastila_djaj: { name: 'بسطيلة الدجاج', sizes: [['شخصين', 130], ['4 أشخاص', 270], ['6 أشخاص', 370]] }
+  },
+  open: 12, close: 23,
+  freeDelivery: true,
+  codePrefix: 'BS',
+  header: '🥧 طلب جديد — بسطيلة با رشيد',
+  directHead: 'السلام 👋 بغيت نطلب بسطيلة من با رشيد:',
+  waText: 'السلام 👋 بغيت نطلب بسطيلة من با رشيد'
+};
+</script>
+<script src="../js/app.js?v=20261214a"></script>
+<script>
+(function () {
+  'use strict';
+  var waBtn = document.getElementById('wa-btn');
+  waBtn.addEventListener('click', function (e) { if (window.BR) window.BR.contact('wa', waBtn, e); });
+  var callBtn = document.getElementById('call-btn');
+  callBtn.addEventListener('click', function (e) { if (window.BR) window.BR.contact('call', callBtn, e); });
+  try {
+    var orderBtn2 = document.getElementById('order-btn');
+    var orderSec = document.getElementById('order');
+    if (orderBtn2 && orderSec && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        orderBtn2.classList.toggle('is-away', entries[0].isIntersecting);
+      }, { rootMargin: '0px 0px -140px 0px' }).observe(orderSec);
+    }
+  } catch (e) { /* the button simply stays */ }
+})();
+</script>
+</body>
+</html>

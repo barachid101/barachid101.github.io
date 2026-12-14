@@ -18,6 +18,7 @@
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--cream); color: var(--ink);
     font: 15px/1.4 Cairo, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; padding-bottom: 96px; }
+  body.bs header { background: #1f4d36; }   /* the bastila caisse: green band, never confused with the snail one */
   header { background: var(--red); color: var(--cream); padding: 10px 16px; position: sticky; top: 0; z-index: 5; }
   header .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   header h1 { font-size: 18px; margin: 0; }
@@ -327,10 +328,39 @@
 <script>
 (function () {
   'use strict';
-  var KEY = 'brd-caisse-v1';
+  /* which caisse (2026-12-14): ?c=bastila = the bastila caisse — own night («bs-…»), settings,
+     drivers, trips and site demands on the same server. No c = babbouche, exactly as before. */
+  var BS = /[?&]c=bastila(&|#|$)/.test(location.search);
+  var CONCEPT = BS ? 'bastila' : 'babbouche';
+  /* supplier cost lines: babbouche counts portions; bastila counts DH bought (cost.sn = 1) */
+  var CL = BS ? { sn: 'Achat bastila', ch: '', po: '', so: '' }
+              : { sn: 'ببوش', ch: 'حمص', po: 'بطاطا', so: 'شوربة زيادة' };
+  function cl(k, count, unit) { return '<bdi>' + CL[k] + '</bdi> ' + (BS ? '' : count + ' × ' + unit); }
+  if (BS) {
+    document.body.classList.add('bs');
+    document.title = 'BaRachid — Caisse Bastila';
+    var h1 = document.querySelector('header h1'); if (h1) h1.textContent = '🥧 Caisse Bastila';
+  }
+  var KEY = BS ? 'brd-caisse-v1-bastila' : 'brd-caisse-v1';
 
   /* ---- defaults: Saif's numbers of 2026-11-20; portions per plate = Claude's guesses (Réglages) ---- */
   function defaults() {
+    /* bastila (Saif 12-14): sell 150/300/400 fish, 130/270/370 chicken; he buys every 2p at 100,
+       4p at 200, 6p at 250 (sn = DH bought, cost.sn = 1); delivery free; trips start at the kitchen */
+    if (BS) return {
+      cost: { sn: 1, ch: 0, po: 0, so: 0 },
+      packBase: 0, packPerAdd: 0,
+      driverPay: 10, delivFee: 0,
+      delivery: { base: { lat: 35.7530509, lng: -5.8310827 } },
+      products: [
+        { k: 'f2', nm: 'بسطيلة الحوت شخصين', p: 150, sn: 100, ch: 0, po: 0, so: 0, add: false, free: true },
+        { k: 'f4', nm: 'بسطيلة الحوت 4 أشخاص', p: 300, sn: 200, ch: 0, po: 0, so: 0, add: false, free: true },
+        { k: 'f6', nm: 'بسطيلة الحوت 6 أشخاص', p: 400, sn: 250, ch: 0, po: 0, so: 0, add: false, free: true },
+        { k: 'p2', nm: 'بسطيلة الدجاج شخصين', p: 130, sn: 100, ch: 0, po: 0, so: 0, add: false, free: true },
+        { k: 'p4', nm: 'بسطيلة الدجاج 4 أشخاص', p: 270, sn: 200, ch: 0, po: 0, so: 0, add: false, free: true },
+        { k: 'p6', nm: 'بسطيلة الدجاج 6 أشخاص', p: 370, sn: 250, ch: 0, po: 0, so: 0, add: false, free: true }
+      ]
+    };
     return {
       cost: { sn: 5, ch: 3, po: 5, so: 2 },          /* ببوش, حمص, بطاطا per portion; شوربة زيادة */
       packBase: 5, packPerAdd: 1,                      /* emballage: 5 / commande, +1 par زيادة */
@@ -355,16 +385,17 @@
   }
   function rnd() { return Math.random().toString(36).slice(2, 6); }
   function rid() { return Date.now().toString(36) + rnd(); }   /* unique across phones */
-  function freshNight(drivers) { return { id: today() + '-' + rnd(), date: today(), drivers: drivers || ['Livreur 1'], orders: [] }; }
+  function freshNight(drivers) { return { id: (BS ? 'bs-' : '') + today() + '-' + rnd(), date: today(), drivers: drivers || ['Livreur 1'], orders: [] }; }
 
   var S, Q = [];   /* S = the night as this phone knows it; Q = outbox of changes not yet on the server */
-  var QKEY = 'brd-caisse-outbox', KKEY = 'brd-caisse-key', JKEY = 'brd-caisse-joined';
+  var QKEY = 'brd-caisse-outbox' + (BS ? '-bastila' : ''), KKEY = 'brd-caisse-key',
+      JKEY = 'brd-caisse-joined' + (BS ? '-bastila' : '');
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function load() {
     try { S = JSON.parse(ls(KEY) || 'null'); } catch (e) { S = null; }
     if (!S || !S.settings) S = { settings: defaults(), night: freshNight(), archive: [] };
     if (!S.archive) S.archive = [];
-    if (!S.night.id) S.night.id = S.night.date + '-' + rnd();   /* nights made before sharing */
+    if (!S.night.id) S.night.id = (BS ? 'bs-' : '') + S.night.date + '-' + rnd();   /* nights made before sharing */
     try { Q = JSON.parse(ls(QKEY) || '[]') || []; } catch (e) { Q = []; }
   }
   function save() {
@@ -383,6 +414,7 @@
   var ri = Math.min(+(ls('brd-root-i') || 0) || 0, ROOTS.length - 1);
   ROOT = ROOTS[ri];
   function xfetch(path, opts) {
+    if (BS) path += (path.indexOf('?') < 0 ? '?' : '&') + 'c=bastila';
     var tryAt = function (k) { return fetch(ROOTS[k] + '/caisse' + path, opts); };
     return tryAt(ri).catch(function (e) {
       if (ROOTS.length < 2) throw e;
@@ -395,7 +427,7 @@
     var m = location.search.match(/[?&]k=([^&#]+)/);
     if (m) { var k = decodeURIComponent(m[1]); ls(KKEY, k); return k; }   /* stays in the URL: a bookmark keeps it (12-07) */
     var kept = ls(KKEY);
-    if (kept) try { history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(kept)); } catch (e) {}
+    if (kept) try { history.replaceState(null, '', location.pathname + '?' + (BS ? 'c=bastila&' : '') + 'k=' + encodeURIComponent(kept)); } catch (e) {}
     return kept;
   })();
   function api(method, path, body) {
@@ -597,11 +629,11 @@
     h += '<tr><td>Livraison client' + (r.deliv ? '' : (o.mode === 'pickup' ? ' (sur place)' : ' (offerte)')) + '</td><td class="n">' + dh(r.deliv) + '</td></tr>';
     h += '<tr class="tot"><td>Encaissé (cash)</td><td class="n">' + dh(r.cash) + '</td></tr>';
     h += '<tr class="sep"><td colspan="2" class="muted">Dépenses</td></tr>';
-    if (r.sn) h += '<tr class="cost"><td><bdi>ببوش</bdi> ' + r.sn + ' × ' + st.cost.sn + '</td><td class="n">− ' + dh(r.cSn) + '</td></tr>';
-    if (r.ch) h += '<tr class="cost"><td><bdi>حمص</bdi> ' + r.ch + ' × ' + st.cost.ch + '</td><td class="n">− ' + dh(r.cCh) + '</td></tr>';
-    if (r.po) h += '<tr class="cost"><td><bdi>بطاطا</bdi> ' + r.po + ' × ' + st.cost.po + '</td><td class="n">− ' + dh(r.cPo) + '</td></tr>';
-    if (r.so) h += '<tr class="cost"><td><bdi>شوربة زيادة</bdi> ' + r.so + ' × ' + st.cost.so + '</td><td class="n">− ' + dh(r.cSo) + '</td></tr>';
-    h += '<tr class="cost"><td>Emballage (' + st.packBase + (r.adds ? ' + ' + r.adds + '×' + st.packPerAdd : '') + ')</td><td class="n">− ' + dh(r.pack) + '</td></tr>';
+    if (r.sn) h += '<tr class="cost"><td>' + cl('sn', r.sn, st.cost.sn) + '</td><td class="n">− ' + dh(r.cSn) + '</td></tr>';
+    if (r.ch) h += '<tr class="cost"><td>' + cl('ch', r.ch, st.cost.ch) + '</td><td class="n">− ' + dh(r.cCh) + '</td></tr>';
+    if (r.po) h += '<tr class="cost"><td>' + cl('po', r.po, st.cost.po) + '</td><td class="n">− ' + dh(r.cPo) + '</td></tr>';
+    if (r.so) h += '<tr class="cost"><td>' + cl('so', r.so, st.cost.so) + '</td><td class="n">− ' + dh(r.cSo) + '</td></tr>';
+    if (r.pack || !BS) h += '<tr class="cost"><td>Emballage (' + st.packBase + (r.adds ? ' + ' + r.adds + '×' + st.packPerAdd : '') + ')</td><td class="n">− ' + dh(r.pack) + '</td></tr>';
     if (r.driver) h += '<tr class="cost"><td>Livreur</td><td class="n">− ' + dh(r.driver) + '</td></tr>';
     h += '<tr class="tot"><td>Profit réel</td><td class="n ' + (r.profit >= 0 ? 'profit' : 'neg') + '">' + dh(r.profit) + '</td></tr></table>';
     h += '<p class="muted">Fournisseur: ' + dh(r.food) + ' · Marge ' + (r.cash ? Math.round(100 * r.profit / r.cash) : 0) + ' %</p>';
@@ -692,10 +724,11 @@
       ['Livraisons payées', dh(t.deliv)], ['Marge', (t.cash ? Math.round(100 * t.profit / t.cash) : 0) + ' %']]
       .map(function (k) { return '<div class="kpi"><b>' + k[1] + '</b><span>' + k[0] + '</span></div>'; }).join('');
     $('supplier').innerHTML = '<table>' +
+      (BS ? '<tr><td>' + cl('sn') + '</td><td class="n">' + dh(t.cSn) + '</td></tr>' :
       '<tr><td><bdi>ببوش</bdi> ' + t.sn + ' portion(s) × ' + st.cost.sn + '</td><td class="n">' + dh(t.cSn) + '</td></tr>' +
       '<tr><td><bdi>حمص</bdi> ' + t.ch + ' portion(s) × ' + st.cost.ch + '</td><td class="n">' + dh(t.cCh) + '</td></tr>' +
       '<tr><td><bdi>بطاطا</bdi> ' + t.po + ' portion(s) × ' + st.cost.po + '</td><td class="n">' + dh(t.cPo) + '</td></tr>' +
-      '<tr><td><bdi>شوربة زيادة</bdi> ' + t.so + ' × ' + st.cost.so + '</td><td class="n">' + dh(t.cSo) + '</td></tr>' +
+      '<tr><td><bdi>شوربة زيادة</bdi> ' + t.so + ' × ' + st.cost.so + '</td><td class="n">' + dh(t.cSo) + '</td></tr>') +
       '<tr class="tot"><td>Total à payer au fournisseur</td><td class="n">' + dh(t.food) + '</td></tr></table>';
     var names = Object.keys(t.per);
     $('drivers').innerHTML = names.length ? '<table><tr><th>Livreur</th><th class="n">Cmd</th><th class="n">Cash reçu</th><th class="n">Sa paie</th><th class="n">Il te rend</th></tr>' +
@@ -715,14 +748,16 @@
   function renderSettings() {
     var st = S.settings;
     function row(lbl, path, v) { return '<tr><td>' + lbl + '</td><td class="n"><input type="number" inputmode="decimal" step="0.5" data-set="' + path + '" value="' + v + '"></td></tr>'; }
-    $('setCosts').innerHTML = row('Portion ببوش (escargots)', 'cost.sn', st.cost.sn) + row('Portion حمص (pois chiches)', 'cost.ch', st.cost.ch) +
+    $('setCosts').innerHTML = BS ? row('Paie livreur par commande', 'driverPay', st.driverPay) +
+      row('Livraison payée par le client', 'delivFee', st.delivFee) : row('Portion ببوش (escargots)', 'cost.sn', st.cost.sn) + row('Portion حمص (pois chiches)', 'cost.ch', st.cost.ch) +
       row('Portion بطاطا', 'cost.po', st.cost.po) + row('شوربة زيادة (la شوربة incluse = gratuite)', 'cost.so', st.cost.so) +
       row('Emballage par commande', 'packBase', st.packBase) + row('Emballage + par زيادة', 'packPerAdd', st.packPerAdd) +
       row('Paie livreur par commande', 'driverPay', st.driverPay) + row('Livraison payée par le client', 'delivFee', st.delivFee);
-    $('setProducts').innerHTML = '<tr><th>Produit</th><th class="n">Prix</th><th class="n">ببوش</th><th class="n">حمص</th><th class="n">بطاطا</th><th class="n">شوربة</th></tr>' +
+    $('setProducts').innerHTML = (BS ? '<tr><th>Produit</th><th class="n">Prix</th><th class="n">Achat</th></tr>' :
+      '<tr><th>Produit</th><th class="n">Prix</th><th class="n">ببوش</th><th class="n">حمص</th><th class="n">بطاطا</th><th class="n">شوربة</th></tr>') +
       st.products.map(function (p, i) {
         function c(f) { return '<td class="n"><input type="number" inputmode="decimal" step="0.5" data-set="products.' + i + '.' + f + '" value="' + p[f] + '"></td>'; }
-        return '<tr><td class="ar">' + esc(p.nm) + '</td>' + c('p') + c('sn') + c('ch') + c('po') + c('so') + '</tr>';
+        return '<tr><td class="ar">' + esc(p.nm) + '</td>' + c('p') + c('sn') + (BS ? '' : c('ch') + c('po') + c('so')) + '</tr>';
       }).join('');
   }
 
@@ -743,7 +778,8 @@
   /* customer link + review nudge (12-07): one tap opens WhatsApp with the ready message */
   var LINK_BASE = 'https://barachid101.github.io/s/?t=';
   var MSG_LINK = 'السلام 👋 الطلب ديالك من با رشيد خرج فالطريق 🛵🔥\nتبّع الطلب ديالك هنا 👇\n';
-  var MSG_REVIEW = 'السلام 👋 شنو بان ليك فالببوش ديال با رشيد؟ 🍲\nعطينا رأيك من 1 حتى 5 ⭐ — كيهمنا بزاف 🙏';
+  var MSG_REVIEW = BS ? 'السلام 👋 شنو بان ليك فالبسطيلة ديال با رشيد؟ 🥧\nعطينا رأيك من 1 حتى 5 ⭐ — كيهمنا بزاف 🙏'
+    : 'السلام 👋 شنو بان ليك فالببوش ديال با رشيد؟ 🍲\nعطينا رأيك من 1 حتى 5 ⭐ — كيهمنا بزاف 🙏';
   function waLink(phone, text) { var w = waNum(phone); return 'https://wa.me/' + (w || '') + '?text=' + encodeURIComponent(text); }
   function custBtns(o) {
     var out = '';
@@ -1212,10 +1248,10 @@
 
   function summaryText() {
     var t = totals(S.night), st = S.settings, L = [];
-    L.push('BaRachid — soirée du ' + S.night.date);
+    L.push('BaRachid' + (BS ? ' Bastila' : '') + ' — soirée du ' + S.night.date);
     L.push(t.n + ' livrées' + (t.miss ? ', ' + t.miss + ' ratée(s)' : ''));
     L.push('Encaissé: ' + dh(t.cash) + ' (produits ' + dh(t.sales) + ' + livraisons ' + dh(t.deliv) + ')');
-    L.push('Fournisseur: ' + dh(t.food) + ' (ببوش ' + t.sn + ' · حمص ' + t.ch + ' · بطاطا ' + t.po + ' · شوربة ' + t.so + ')');
+    L.push('Fournisseur: ' + dh(t.food) + (BS ? '' : ' (ببوش ' + t.sn + ' · حمص ' + t.ch + ' · بطاطا ' + t.po + ' · شوربة ' + t.so + ')'));
     L.push('Emballage: ' + dh(t.pack) + ' · Livreurs: ' + dh(t.driver));
     L.push('PROFIT RÉEL: ' + dh(t.profit));
     Object.keys(t.per).forEach(function (d) { var p = t.per[d]; if (p.n) L.push('- ' + d + ': ' + p.n + ' cmd, cash ' + dh(p.cash) + ', paie ' + dh(p.pay) + ', rend ' + dh(p.cash - p.pay)); });

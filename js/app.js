@@ -7,9 +7,17 @@
   'use strict';
 
   /* ---------------------------------------------------------------------------
+     Concept (2026-12-14, multi-concept BaRachid): a page may set window.BR_CONCEPT BEFORE this
+     script — { id, catalog, open, close, freeDelivery, codePrefix, header, directHead, waText }.
+     Nothing set = the babbouche landing, every value exactly as before. One order = one
+     concept: each concept keeps its own cart (STORE_KEY) and contact code (CCODE_KEY).
+     ------------------------------------------------------------------------- */
+  var CFG = (window.BR_CONCEPT && typeof window.BR_CONCEPT === 'object') ? window.BR_CONCEPT : {};
+
+  /* ---------------------------------------------------------------------------
      Catalog — prices in Western digits, exactly as the mock
      ------------------------------------------------------------------------- */
-  var CATALOG = {
+  var CATALOG = CFG.catalog || {
     /* عائلي 100 → 89 (2026-08-09): «عرض الانطلاقة» launch price — the card shows
        the struck-through 100 next to it. Raise back by editing BOTH here and the
        static best-solo/menu chips in index.html (grep: best-price). */
@@ -34,12 +42,12 @@
      ask «منين عرفتونا؟» in chat. These orders never get a code and never reach the
      dashboard's order table — only the wa_direct / call beacons prove they happened. */
   var WA_DIRECT = '212677710579';
-  var WA_DIRECT_TEXT = 'السلام 👋 بغيت نطلب ببوش من با رشيد';
-  var STORE_KEY = 'br-cart-v4';  /* v4 2026-08-24: وسط→زوجي rename, batata 10→6,
+  var WA_DIRECT_TEXT = CFG.waText || 'السلام 👋 بغيت نطلب ببوش من با رشيد';
+  var STORE_KEY = CFG.id ? 'br-cart-' + CFG.id : 'br-cart-v4';  /* v4 2026-08-24: وسط→زوجي rename, batata 10→6,
                                     fardi added — a v3 cart would silently restore
                                     stale labels/prices, so it must not restore. */
-  var OPEN_HOUR = 19;    /* 19:00 inclusive (Saif 2026-12-10: delivery + ads from 19:00; was 20 since 08-09) */
-  var CLOSE_HOUR = 1;    /* closes 01:00 the next day (exclusive) — Saif closes at 1 (10-20;
+  var OPEN_HOUR = typeof CFG.open === 'number' ? CFG.open : 19;    /* 19:00 inclusive (Saif 2026-12-10: delivery + ads from 19:00; was 20 since 08-09) */
+  var CLOSE_HOUR = typeof CFG.close === 'number' ? CFG.close : 1;    /* closes 01:00 the next day (exclusive) — Saif closes at 1 (10-20;
                             was 04:00 since the 08-11 pivot). Matches the
                             landing pill. */
   var TZ = 'Africa/Casablanca';
@@ -70,6 +78,7 @@
   }
 
   function deliveryFee(subtotal) {
+    if (CFG.freeDelivery) return 0;   /* bastila (12-14): delivery free on every order */
     return hasFreeDeliveryItem() ? 0 : DELIVERY_FLAT;
   }
 
@@ -130,7 +139,7 @@
   }
 
   function buildOrderMessage(cartLines, total, delivery, addr, gpsResult, code) {
-    var lines = ['🛵 طلب جديد — با رشيد', DIV];
+    var lines = [CFG.header || '🛵 طلب جديد — با رشيد', DIV];
     for (var i = 0; i < cartLines.length; i++) {
       var it = cartLines[i];
       var sizePart = it.size ? ' (' + it.size + ')' : '';
@@ -170,7 +179,7 @@
     if (!cartLines || !cartLines.length) {
       lines = [WA_DIRECT_TEXT];
     } else {
-      lines = ['السلام 👋 بغيت نطلب من با رشيد:'];
+      lines = [CFG.directHead || 'السلام 👋 بغيت نطلب من با رشيد:'];
       for (var i = 0; i < cartLines.length; i++) {
         var it = cartLines[i];
         lines.push('• ' + it.name + (it.size ? ' (' + it.size + ')' : '') + ' ×' + it.qty + ' — ' + it.total + ' درهم');
@@ -198,7 +207,9 @@
         crypto.getRandomValues(bytes);
       }
     } catch (e) { bytes = null; }
-    var out = '';
+    /* a concept's prefix (bastila «BS») makes its code 6 chars: the server and the caisse
+       read the concept from it (bot/caisse.py concept_of_code) */
+    var out = CFG.codePrefix || '';
     for (var i = 0; i < 4; i++) {
       /* 256 is an exact multiple of 32, so the modulo is unbiased. */
       var n = bytes ? bytes[i] : Math.floor(Math.random() * 256);
@@ -297,7 +308,7 @@
      ------------------------------------------------------------------------- */
   var TOUCH_KEY = 'br-touch';
   var TOUCH_DAYS = 7;
-  var CCODE_KEY = 'br-ccode';
+  var CCODE_KEY = 'br-ccode' + (CFG.id ? '-' + CFG.id : '');
   var CCODE_MIN = 30;
 
   function pxc(event, data) {
@@ -896,7 +907,9 @@
 
   function isOpenNow() {
     var t = casablancaTime();
-    return t.h >= OPEN_HOUR || t.h < CLOSE_HOUR;
+    /* 19→01 wraps midnight (babbouche); 12→23 does not (bastila) */
+    return OPEN_HOUR < CLOSE_HOUR ? (t.h >= OPEN_HOUR && t.h < CLOSE_HOUR)
+                                  : (t.h >= OPEN_HOUR || t.h < CLOSE_HOUR);
   }
 
   function applyHours() {
