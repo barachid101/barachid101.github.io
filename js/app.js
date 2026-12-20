@@ -1306,7 +1306,13 @@
     handoff();
   }
 
+  var lastHandoff = 0;
+
   function handoff() {
+    /* one tap = one order: a second tap while WhatsApp is opening (≤ 600 ms hold below) or a
+       double-tap at the same second would mint a second code (seen 12-14, 12-16, 12-17) */
+    if (Date.now() - lastHandoff < 1000) return;
+    lastHandoff = Date.now();
     var lines = cartLines();
     var total = cartTotal();
     var fee = deliveryFee(total);
@@ -1318,7 +1324,7 @@
        total = the cash at the door (subtotal + delivery fee when one applies) — it must
        match the message's «المجموع:» line or the dashboard revenue drifts from reality. */
     sheetSent = true;
-    trackSure('send', withAttribution({
+    var sent = trackSure('send', withAttribution({
       code: code,
       total: total + fee,
       hasGps: !!(state.geo && state.geo.ok),
@@ -1333,10 +1339,15 @@
     /* Lead = the conversion this business optimizes ads on (an order sent to WhatsApp) */
     px('Lead', { value: total + fee, currency: 'MAD' });
 
+    /* SAME TAB, like the chat button (2026-12-20). window.open(url, '_blank') left Android
+       customers on a blank/new tab that never reached WhatsApp: 5 of 45 Android senders
+       re-tapped «صيفط» within a minute vs 0 of 205 on the same-tab chat button. Same hold as
+       contact(): WhatsApp opens once the server has the code, at most 600 ms later. */
     var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg);
-    var win = null;
-    try { win = window.open(url, '_blank'); } catch (e) { win = null; }
-    if (!win) window.location.href = url; /* popup blocked */
+    var gone = false;
+    var go = function () { if (gone) return; gone = true; window.location.href = url; };
+    try { sent.then(go, go); } catch (e) { go(); }
+    setTimeout(go, 600);
   }
 
   function syncWaEnabled() {
