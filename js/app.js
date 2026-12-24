@@ -381,10 +381,23 @@
 
   /* kind 'wa' | 'call', from the link's own click handler. For WhatsApp it re-points the
      href first (a handler runs before the navigation), so the message carries the code. */
-  function contact(kind, link, ev) {
+  function contact(kind, link, ev, pick) {
+    /* Quick picker (2026-12-24): 85 % of green-button taps came with an EMPTY cart → the plain
+       «السلام» → 27 % became orders, vs 45 % when the dish was in the message. So the button
+       asks «شنو بغيتي؟» first; the pick writes the dish + price into the WhatsApp message. */
+    if (kind === 'wa' && !pick && ev && link && pickerOn() && !(state.cart && state.cart.length)) {
+      try { ev.preventDefault(); } catch (e) { /* the plain link opens, as before */ return; }
+      openPicker(link);
+      return;
+    }
     var code = contactCode();
-    if (kind === 'wa' && link) { try { link.href = directWaUrl(code); } catch (e) { /* plain href stays */ } }
-    var sent = trackSure(kind === 'wa' ? 'wa_direct' : 'call', withAttribution({ code: code }));
+    if (kind === 'wa' && link) {
+      try { link.href = (pick && pick !== 'ask') ? pickWaUrl(pick, code) : directWaUrl(code); }
+      catch (e) { /* plain href stays */ }
+    }
+    var cdata = { code: code };
+    if (pick) cdata.pick = pick;
+    var sent = trackSure(kind === 'wa' ? 'wa_direct' : 'call', withAttribution(cdata));
     px('Contact', {});
     clarityEvent(kind === 'wa' ? 'wa_direct' : 'call');
     /* hold WhatsApp / the dialer back until the server has the code — at most 600 ms, so a
@@ -397,6 +410,120 @@
       sent.then(go, go);
       setTimeout(go, 600);
     }
+  }
+
+  /* ---------------------------------------------------------------------------
+     Quick picker — «شنو بغيتي الليلة؟» before WhatsApp (2026-12-24). Babbouche site only
+     by default; a concept page opts in with CFG.quickPick = [['id', si], …] (or false).
+     Beacons: wa_pick {step: open|close|menu}; wa_direct fires on the pick with pick=id:si|ask.
+     ------------------------------------------------------------------------- */
+  var QUICK = CFG.quickPick === false ? [] :
+    (CFG.quickPick || (CFG.catalog ? [] : [['complet', 1], ['complet', 0], ['fardi', 0]]));
+  var QUICK_DESC = { complet: 'ببوش · حمص · بطاطا · شوربة', fardi: 'ببوش · حمص · بطاطا · شوربة · لواحد' };
+  var elPicker = null, pickerLink = null, pickerFocus = null;
+
+  function pickerOn() {
+    return QUICK.length > 0 && QUICK.every(function (q) { return CATALOG[q[0]] && CATALOG[q[0]].sizes[q[1]]; });
+  }
+
+  function pickFee(id, si) {
+    if (CFG.freeDelivery) return 0;
+    return (id === FREE_WITH.id && si === FREE_WITH.si) ? 0 : DELIVERY_FLAT;
+  }
+
+  function pickWaUrl(pick, code) {
+    var p = String(pick).split(':'), id = p[0], si = parseInt(p[1], 10);
+    var item = CATALOG[id], size = item.sizes[si];
+    var line = { name: item.name, size: size[0], qty: 1, total: size[1] };
+    return 'https://wa.me/' + WA_DIRECT + '?text=' +
+      encodeURIComponent(buildDirectMessage([line], size[1], pickFee(id, si), code));
+  }
+
+  function pickerCss() {
+    var st = document.createElement('style');
+    st.textContent =
+      '.qp{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}' +
+      '.qp[hidden]{display:none}' +
+      '.qp-bg{position:absolute;inset:0;background:rgba(26,21,18,.55)}' +
+      '.qp-card{position:relative;width:100%;max-width:560px;background:var(--cream,#F2E8D5);color:var(--ink,#1A1512);' +
+      'border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));text-align:right;' +
+      'font-family:Cairo,sans-serif;box-shadow:0 -12px 30px rgba(0,0,0,.25);animation:qpUp .22s ease-out}' +
+      '@keyframes qpUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}' +
+      '.qp-h{font-size:22px;font-weight:900;margin:0 0 2px;padding-left:40px}' +
+      '.qp-sub{font-size:14px;margin:0 0 12px;opacity:.75}' +
+      '.qp-x{position:absolute;top:12px;left:12px;width:40px;height:40px;border:0;border-radius:999px;' +
+      'background:rgba(26,21,18,.08);color:inherit;font-size:22px;line-height:1;cursor:pointer}' +
+      '.qp-opt{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;min-height:64px;' +
+      'margin:0 0 8px;padding:10px 14px;border:1px solid var(--line,rgba(26,21,18,.15));border-radius:16px;' +
+      'background:var(--card,#fff);color:inherit;font-family:inherit;text-align:right;cursor:pointer}' +
+      '.qp-opt:active,.qp-ask:active{transform:scale(.98)}' +
+      '.qp-n{font-size:17px;font-weight:900}' +
+      '.qp-p{grid-row:1 / span 2;grid-column:2;font-size:22px;font-weight:900;color:var(--red,#B3261E);white-space:nowrap}' +
+      '.qp-p small{font-size:13px}' +
+      '.qp-d{font-size:12.5px;opacity:.75}' +
+      '.qp-ask{display:block;width:100%;min-height:48px;margin:4px 0 4px;border:2px solid var(--wa,#25D366);border-radius:14px;' +
+      'background:transparent;color:var(--ink,#1A1512);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}' +
+      '.qp-menu{display:block;width:100%;min-height:44px;border:0;background:none;color:inherit;' +
+      'font-family:inherit;font-size:15px;font-weight:700;text-decoration:underline;cursor:pointer}';
+    document.head.appendChild(st);
+  }
+
+  function buildPicker() {
+    pickerCss();
+    var box = document.createElement('div');
+    box.className = 'qp'; box.hidden = true;
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'qp-h');
+    var html = '<div class="qp-bg" data-qp-close></div><div class="qp-card">' +
+      '<button type="button" class="qp-x" data-qp-close aria-label="سد">×</button>' +
+      '<h2 class="qp-h" id="qp-h">شنو بغيتي الليلة؟ 🍲</h2>' +
+      '<p class="qp-sub">ختار، والميساج غادي يتكتب ليك فالواتساب</p>';
+    QUICK.forEach(function (q) {
+      var item = CATALOG[q[0]], size = item.sizes[q[1]], fee = pickFee(q[0], q[1]);
+      html += '<button type="button" class="qp-opt" data-qp-pick="' + q[0] + ':' + q[1] + '">' +
+        '<span class="qp-n">' + item.name + (size[0] ? ' · ' + size[0] : '') + '</span>' +
+        '<span class="qp-p">' + size[1] + ' <small>درهم</small></span>' +
+        '<span class="qp-d">' + (QUICK_DESC[q[0]] ? QUICK_DESC[q[0]] + ' — ' : '') +
+        (fee ? 'التوصيل ' + fee + ' درهم' : 'التوصيل فابور 🎁') + '</span></button>';
+    });
+    html += '<button type="button" class="qp-ask" data-qp-pick="ask">غير بغيت نسول 💬</button>' +
+      '<button type="button" class="qp-menu" data-qp-menu>شوف المنيو كامل 👇</button></div>';
+    box.innerHTML = html;
+    box.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-qp-pick],[data-qp-close],[data-qp-menu]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-qp-close')) { closePicker('close'); return; }
+      if (t.hasAttribute('data-qp-menu')) { closePicker('menu'); goMenu(); return; }
+      var link = pickerLink;
+      closePicker(null);
+      contact('wa', link, e, t.getAttribute('data-qp-pick'));
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && elPicker && !elPicker.hidden) closePicker('close');
+    });
+    document.body.appendChild(box);
+    return box;
+  }
+
+  function openPicker(link) {
+    try {
+      if (!elPicker) elPicker = buildPicker();
+      pickerLink = link; pickerFocus = document.activeElement;
+      elPicker.hidden = false;
+      var first = elPicker.querySelector('.qp-opt'); if (first) first.focus();
+      track('wa_pick', { step: 'open' });
+      clarityEvent('wa_pick');
+    } catch (e) {
+      /* the picker failed: never block the customer — straight to WhatsApp as before */
+      contact('wa', link, null, 'ask');
+      try { window.location.href = link.href; } catch (e2) { /* nothing left to try */ }
+    }
+  }
+
+  function closePicker(step) {
+    if (!elPicker) return;
+    elPicker.hidden = true;
+    if (step) track('wa_pick', { step: step });
+    try { if (pickerFocus && pickerFocus.focus) pickerFocus.focus(); } catch (e) { /* ignore */ }
   }
 
   /* the landing's inline script (fixed action bar, flip cards, video carousel) reuses these */
